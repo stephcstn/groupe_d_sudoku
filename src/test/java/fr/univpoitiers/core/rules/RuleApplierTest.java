@@ -302,8 +302,53 @@ class RuleApplierTest {
         @DisplayName("Throws IllegalArgumentException when K is outside [2, 3]")
         void kObvious_invalidK_throws() {
             assertThrows(IllegalArgumentException.class, () -> RuleApplier.KObvious(grid, 1));
-            assertThrows(IllegalArgumentException.class, () -> RuleApplier.KObvious(grid, 4));
+            assertThrows(IllegalArgumentException.class, () -> RuleApplier.KObvious(grid, 0, 2));
             assertThrows(IllegalArgumentException.class, () -> RuleApplier.KObvious(grid, 3, 2));
+        }
+
+        @Test
+        @DisplayName("Every Naked variant can be called on an empty grid without throwing")
+        void kObvious_allVariants_doNotThrow() {
+            assertFalse(assertDoesNotThrow(() -> RuleApplier.KObviousPair(grid)));
+            assertFalse(assertDoesNotThrow(() -> RuleApplier.KObviousTriple(grid)));
+            assertFalse(assertDoesNotThrow(() -> RuleApplier.KObviousTuples(grid)));
+            assertFalse(assertDoesNotThrow(() -> RuleApplier.KObvious(grid)));
+        }
+
+        @Test
+        @DisplayName("Tuples: naked quad (K = 4) on a row removes its values from the rest of the row")
+        void kObviousTuples_quadOnRow_removesNotesInRow() {
+            // (2,0), (2,2), (2,4) and (2,6) only hold 1, 2, 3 and 4 between them
+            notes(2, 0, 1, 2);
+            notes(2, 2, 2, 3);
+            notes(2, 4, 3, 4);
+            notes(2, 6, 1, 4);
+            notes(2, 1, 4, 6);
+            notes(2, 8, 1, 5);
+
+            assertTrue(RuleApplier.KObviousTuples(grid));
+
+            assertFalse(has(2, 1, 4));
+            assertTrue(has(2, 1, 6));
+            assertFalse(has(2, 8, 1));
+            assertTrue(has(2, 8, 5));
+            assertTrue(has(2, 0, 1) && has(2, 0, 2), "the quad itself is kept");
+            assertTrue(has(2, 6, 1) && has(2, 6, 4), "the quad itself is kept");
+        }
+
+        @Test
+        @DisplayName("Pair / Triple variants only apply their own K")
+        void kObvious_pairAndTripleVariants() {
+            // Incomplete naked triple {1,2} {2,3} {1,3} on row 3
+            notes(3, 0, 1, 2);
+            notes(3, 4, 2, 3);
+            notes(3, 8, 1, 3);
+            notes(3, 2, 1, 2, 3, 7);
+
+            assertFalse(RuleApplier.KObviousPair(grid), "no naked pair here");
+            assertTrue(RuleApplier.KObviousTriple(grid));
+            assertTrue(has(3, 2, 7));
+            assertFalse(has(3, 2, 1));
         }
     }
 

@@ -205,9 +205,9 @@ public interface RuleApplier {
 
 
 
-	/** Plus petite taille de K-uplet gérée pour l'instant (Naked Pairs). */
+	/** Smallest tuple size of the default KObvious / KHidden (Pairs). */
 	int K_MIN = 2;
-	/** Plus grande taille de K-uplet gérée pour l'instant (Naked Triples). */
+	/** Largest tuple size of the default KObvious / KHidden (Triples). */
 	int K_MAX = 3;
 
 	/**
@@ -221,31 +221,60 @@ public interface RuleApplier {
 	}
 
 	/**
-	 * Applies the Naked K-tuples rule for one value of K (2 = Pairs, 3 = Triples).
+	 * Applies Naked Pairs (K = 2).
 	 * @param grid the current Sudoku grid
-	 * @param k size of the tuple, must be 2 or 3
 	 * @return true if at least one candidate note was removed
-	 * @throws IllegalArgumentException if k is not supported
+	 */
+	static boolean KObviousPair(Grid grid) {
+		return KObvious(grid, 2);
+	}
+
+	/**
+	 * Applies Naked Triples (K = 3).
+	 * @param grid the current Sudoku grid
+	 * @return true if at least one candidate note was removed
+	 */
+	static boolean KObviousTriple(Grid grid) {
+		return KObvious(grid, 3);
+	}
+
+	/**
+	 * Applies Naked Tuples (Quads, Quints, Sextets: K from 4 to 6).
+	 * @param grid the current Sudoku grid
+	 * @return true if at least one candidate note was removed
+	 */
+	static boolean KObviousTuples(Grid grid) {
+		return KObvious(grid, 4, 6);
+	}
+
+	/**
+	 * Applies the Naked K-tuples rule for one value of K (2 = Pairs, 3 = Triples, ...).
+	 * @param grid the current Sudoku grid
+	 * @param k size of the tuple, at least 2
+	 * @return true if at least one candidate note was removed
+	 * @throws IllegalArgumentException if k is lower than 2
 	 */
 	static boolean KObvious(Grid grid, int k) {
 		return KObvious(grid, k, k);
 	}
 
 	/**
-	 * Applies the Naked K-tuples rule for every K in [kMin, kMax],
-	 * limited to the supported range [K_MIN, K_MAX].
+	 * Applies the Naked K-tuples rule for every K in [kMin, kMax] (K at least 2).
+	 * In a unit (row, column or block), if K cells only hold K values between them,
+	 * those values go in those cells: they are removed from the notes of the other cells.
+	 * A K that does not fit in a unit (K greater than or equal to its number of empty cells)
+	 * is simply skipped for that unit.
 	 * Step-by-step: stops as soon as one K-tuple has removed at least one note,
-	 * so a single deduction is applied per call.
+	 * so a single deduction is applied per call. Never places a value.
 	 * @param grid the current Sudoku grid
-	 * @param kMin minimum tuple size
+	 * @param kMin minimum tuple size (at least 2)
 	 * @param kMax maximum tuple size
 	 * @return true if at least one candidate note was removed
-	 * @throws IllegalArgumentException if the range is outside [K_MIN, K_MAX]
+	 * @throws IllegalArgumentException if kMin is lower than 2 or greater than kMax
 	 */
 	static boolean KObvious(Grid grid, int kMin, int kMax) {
-		if (kMin < K_MIN || kMax > K_MAX || kMin > kMax) {
-			throw new IllegalArgumentException(
-					"KObvious ne gère que K entre " + K_MIN + " et " + K_MAX);
+		if (kMin < 2 || kMin > kMax) {
+			throw new IllegalArgumentException("KObvious demande 2 <= kMin <= kMax");
 		}
 		int nbValues = Math.max(grid.getWidth(), grid.getHeight());
 
