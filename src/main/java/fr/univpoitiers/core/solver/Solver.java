@@ -49,7 +49,7 @@ public class Solver implements RuleApplier {
 		while (ruleApplierIndex < rules.length && hasNextValue) {
 			Grid clonedGridToStack = new Grid(grid);
 			switch (rules[ruleApplierIndex]) {
-				case 0:
+				case 0: {
 					Bet bet = new Bet();
 					if (RuleApplier.lastFreeCell(grid, bet)) {
 						executionStack.stack(clonedGridToStack, bet);
@@ -58,7 +58,8 @@ public class Solver implements RuleApplier {
 						ruleApplierIndex++;
 					}
 					break;
-				case 1:
+				}
+				case 1: {
 					Bet bet = new Bet();
 					if (RuleApplier.lastRemainingCell(grid, bet)) {
 						executionStack.stack(clonedGridToStack, bet);
@@ -67,7 +68,8 @@ public class Solver implements RuleApplier {
 						ruleApplierIndex++;
 					}
 					break;
-				case 2:
+				}
+				case 2: {
 					Bet bet = new Bet();
 					if (RuleApplier.lastPossibleCell(grid, bet)) {
 						executionStack.stack(grid, bet);
@@ -76,7 +78,8 @@ public class Solver implements RuleApplier {
 						ruleApplierIndex++;
 					}
 					break;
-				case 3:
+				}
+				case 3: {
 					Bet bet = new Bet();
 					if (RuleApplier.BasicRules(grid, bet)) {
 						ruleApplierIndex = 0;
@@ -84,6 +87,7 @@ public class Solver implements RuleApplier {
 						ruleApplierIndex++;
 					}
 					break;
+				}
 				case 4:
 					if (RuleApplier.KObvious(grid)) {
 						ruleApplierIndex = 0;
@@ -133,7 +137,7 @@ public class Solver implements RuleApplier {
 						ruleApplierIndex++;
 					}
 					break;
-				case 11:
+				case 11: {
 					Bet bet = new Bet();
 					if (RuleApplier.FirstNaive(grid, bet)) {
 						executionStack.stack(grid, bet);
@@ -142,6 +146,7 @@ public class Solver implements RuleApplier {
 						ruleApplierIndex++;
 					}
 					break;
+				}
 			}
 			if (ruleApplierIndex == rules.length) {
 				Pair<Grid, Bet> backState = executionStack.pop();

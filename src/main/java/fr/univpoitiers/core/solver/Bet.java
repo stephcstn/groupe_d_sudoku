@@ -3,7 +3,7 @@ package fr.univpoitiers.core.solver;
 import java.util.ArrayList;
 
 public class Bet {
-    private ArrayList<Integer> nextChoices;
+    private ArrayList<Integer> nextChoices = new ArrayList<>();
     private int pos;
     private int current;
 

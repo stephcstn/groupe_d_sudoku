@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 
 import fr.univpoitiers.core.grid.Grid;
+import fr.univpoitiers.core.solver.Bet;
 
 
 /**
@@ -84,31 +85,46 @@ public interface RuleApplier {
 	}
 
 	/**
+	 * Places a deduced value in the grid and records it in the bet.
+	 * A deduction has no alternative, so the bet keeps an empty list of next choices.
+	 * @param grid current grid
+	 * @param bet bet to fill with the position and the placed value
+	 * @param cellIndex index of the cell
+	 * @param value value to place
+	 * @return true if the value was accepted by the grid
+	 */
+	private static boolean placeValue(Grid grid, Bet bet, int cellIndex, int value) {
+		bet.setPos(cellIndex).setCurrent(value);
+		return grid.addNumber(cellIndex, value);
+	}
+
+	/**
 	 * Process if the next cell available is the last in the block or in the row or in the column and a value can be assigned.
 	 * If possible, the value is set in the grid and removed from the available cells.
 	 * @param grid current grid
+	 * @param bet bet
 	 * @return If it has changed grid state
 	 */
-	static boolean lastFreeCell(Grid grid) {
+	static boolean lastFreeCell(Grid grid, Bet bet) {
 		int cellIndex = grid.nextAvailableCell();
 		ArrayList<Integer> listOfValues = new ArrayList<>();
 
 		fillValues(listOfValues, grid.getWidth());
 		listOfValuesBlock(grid, listOfValues, cellIndex);
 		if (listOfValues.size() == 1) {
-			return grid.addNumber(cellIndex, listOfValues.getFirst());
+			return placeValue(grid, bet, cellIndex, listOfValues.getFirst());
 		}
 
 		fillValues(listOfValues, grid.getWidth());
 		listOfValuesRow(grid, listOfValues, cellIndex);
 		if (listOfValues.size() == 1) {
-			return grid.addNumber(cellIndex, listOfValues.getFirst());
+			return placeValue(grid, bet, cellIndex, listOfValues.getFirst());
 		}
 
 		fillValues(listOfValues, grid.getWidth());
 		listOfValuesColumn(grid , listOfValues, cellIndex);
 		if (listOfValues.size() == 1) {
-			return grid.addNumber(cellIndex, listOfValues.getFirst());
+			return placeValue(grid, bet, cellIndex, listOfValues.getFirst());
 		}
 		return false;
 	}
@@ -119,7 +135,7 @@ public interface RuleApplier {
 	 * @param grid the current grid
 	 * @return If it has changed grid state
 	 */
-	static boolean lastRemainingCell(Grid grid) {
+	static boolean lastRemainingCell(Grid grid, Bet bet) {
 		int cellIndex = grid.nextAvailableCell();
 		ArrayList<Integer> listOfValues = new ArrayList<>();
 		fillValues(listOfValues, grid.getWidth());
@@ -143,7 +159,7 @@ public interface RuleApplier {
 			}
 		}
 		if (listOfValues.size() == 1) {
-			return grid.addNumber(cellIndex, listOfValues.getFirst());
+			return placeValue(grid, bet, cellIndex, listOfValues.getFirst());
 		}
 
 		return false;
@@ -155,7 +171,7 @@ public interface RuleApplier {
 	 * @param grid The current grid
 	 * @return If it changed the grid state
 	 */
-	static boolean lastPossibleCell(Grid grid) {
+	static boolean lastPossibleCell(Grid grid, Bet bet) {
 		int cellIndex = grid.nextAvailableCell();
 		ArrayList<Integer> listOfValues = new ArrayList<>();
 		fillValues(listOfValues, grid.getWidth());
@@ -164,7 +180,7 @@ public interface RuleApplier {
 		listOfValuesColumn(grid, listOfValues, cellIndex);
 		listOfValuesRow(grid, listOfValues, cellIndex);
 		if (listOfValues.size() == 1) {
-			return grid.addNumber(cellIndex, listOfValues.getFirst());
+			return placeValue(grid, bet, cellIndex, listOfValues.getFirst());
 		}
 
 		return false;
@@ -175,8 +191,8 @@ public interface RuleApplier {
 	 * @param grid The current grid
 	 * @return If one of those rule has changed the grid state
 	 */
-	static boolean BasicRules(Grid grid) {
-		return lastFreeCell(grid) || lastRemainingCell(grid) || lastPossibleCell(grid);
+	static boolean BasicRules(Grid grid, Bet bet ) {
+		return lastFreeCell(grid, bet) || lastRemainingCell(grid, bet) || lastPossibleCell(grid, bet);
 	}
 
 	/**
@@ -411,7 +427,7 @@ public interface RuleApplier {
 	 * @return true if at least one candidate note was removed
 	 */
 	static boolean KHiddenTuples(Grid grid) {
-		return KHidden(grid, 4, 6);
+		return KHidden(grid, 4,4);
 	}
 
 	/**
@@ -1146,10 +1162,11 @@ public interface RuleApplier {
 	 * the algorithm goes back to the previous cell and tries its next value.
 	 * Stops at the first solution found.
 	 * @param grid the current Sudoku grid
+	 * @param bet bet (not filled yet)
 	 * @return true if the grid has been completed, false if it was already full
 	 *         or has no solution (in which case the grid is left unchanged)
 	 */
-	static boolean FirstNaive(Grid grid){
+	static boolean FirstNaive(Grid grid, Bet bet){
 		int nbValues = Math.max(grid.getWidth(), grid.getHeight());
 
 		// Ordre de parcours fixé : cases vides de haut en bas, de gauche à droite
@@ -1176,6 +1193,31 @@ public interface RuleApplier {
 			}
 		}
 		return i == empty.size();
+	}
+
+	/** Same as {@link #lastFreeCell(Grid, Bet)} without tracking a bet. */
+	static boolean lastFreeCell(Grid grid) {
+		return lastFreeCell(grid, new Bet());
+	}
+
+	/** Same as {@link #lastRemainingCell(Grid, Bet)} without tracking a bet. */
+	static boolean lastRemainingCell(Grid grid) {
+		return lastRemainingCell(grid, new Bet());
+	}
+
+	/** Same as {@link #lastPossibleCell(Grid, Bet)} without tracking a bet. */
+	static boolean lastPossibleCell(Grid grid) {
+		return lastPossibleCell(grid, new Bet());
+	}
+
+	/** Same as {@link #BasicRules(Grid, Bet)} without tracking a bet. */
+	static boolean BasicRules(Grid grid) {
+		return BasicRules(grid, new Bet());
+	}
+
+	/** Same as {@link #FirstNaive(Grid, Bet)} without tracking a bet. */
+	static boolean FirstNaive(Grid grid) {
+		return FirstNaive(grid, new Bet());
 	}
 
 }
