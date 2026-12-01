@@ -18,7 +18,7 @@ public class SolverTest {
     @BeforeEach
     void setUp() {
         grid = new Grid(9, 9);
-        solver = new Solver(null);
+        solver = new Solver();
 
         int[] initialGrid = {
                 4, 9, 6, 8, 3, 2, 5, 1, 7,
