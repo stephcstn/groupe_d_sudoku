@@ -57,7 +57,13 @@ public class SudokuCoreModel {
             return true;
         }
 
+        // addNumber clears the notes of the cell (needed by the solver),
+        // but the player keeps their own notes when entering a value.
+        List<Integer> playerNotes = grid.getNotes(pos);
         boolean accepted = grid.addNumber(pos, value);
+        for (int note : playerNotes) {
+            grid.setNote(pos, note);
+        }
         grid.printGrid();
         return accepted;
     }
@@ -157,7 +163,7 @@ public class SudokuCoreModel {
     /**
      * Checks whether the cell (x, y) contains a given candidate note.
      *
-     * @param noteValue index of the note, starting at 0 (unlike {@link #getNote})
+     * @param noteValue digit of the note, starting at 1
      * @param x         column of the cell, starting at 0
      * @param y         row of the cell, starting at 0
      * @return true if the note is active
@@ -202,7 +208,7 @@ public class SudokuCoreModel {
      */
     public boolean getNote(int noteValue, int x, int y) {
         Grid grid = requireGrid();
-        return grid.isCellContaining(grid.cellToIndex(x, y), noteValue - 1);
+        return grid.isCellContaining(grid.cellToIndex(x, y), noteValue);
     }
 
     /**
@@ -215,11 +221,10 @@ public class SudokuCoreModel {
     public void toggleNote(int noteValue, int x, int y) {
         Grid grid = requireGrid();
         int pos = grid.cellToIndex(x, y);
-        int index = noteValue - 1;
-        if (grid.isCellContaining(pos, index)) {
-            grid.removeNote(pos, index);
+        if (grid.isCellContaining(pos, noteValue)) {
+            grid.removeNote(pos, noteValue);
         } else {
-            grid.setNote(pos, index);
+            grid.setNote(pos, noteValue);
         }
         grid.printGrid();
     }
