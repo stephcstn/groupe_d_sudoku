@@ -99,99 +99,91 @@ public interface RuleApplier {
 	}
 
 	/**
-	 * Process if the next cell available is the last in the block or in the row or in the column and a value can be assigned.
-	 * If possible, the value is set in the grid and removed from the available cells.
+	 * Last free cell: in a unit (row, column or block), if only one cell is still empty
+	 * and its notes hold a single value, that value is placed in the cell.
+	 * Relies on the notes: they must have been filled before (see {@link #annotate}).
+	 * Step-by-step: places a single value per call.
 	 * @param grid current grid
-	 * @param bet bet
-	 * @return If it has changed grid state
+	 * @param bet bet to fill with the position and the placed value
+	 * @return true if a value was placed
 	 */
 	static boolean lastFreeCell(Grid grid, Bet bet) {
-		int cellIndex = grid.nextAvailableCell();
-		ArrayList<Integer> listOfValues = new ArrayList<>();
-
-		fillValues(listOfValues, grid.getWidth());
-		listOfValuesBlock(grid, listOfValues, cellIndex);
-		if (listOfValues.size() == 1) {
-			return placeValue(grid, bet, cellIndex, listOfValues.getFirst());
-		}
-
-		fillValues(listOfValues, grid.getWidth());
-		listOfValuesRow(grid, listOfValues, cellIndex);
-		if (listOfValues.size() == 1) {
-			return placeValue(grid, bet, cellIndex, listOfValues.getFirst());
-		}
-
-		fillValues(listOfValues, grid.getWidth());
-		listOfValuesColumn(grid , listOfValues, cellIndex);
-		if (listOfValues.size() == 1) {
-			return placeValue(grid, bet, cellIndex, listOfValues.getFirst());
-		}
-		return false;
-	}
-
-	/**
-	 * Select all rows and columns in the block that doesn't include the current cell
-	 * and try to check if only one value can only be in the current cell and insert it if possible.
-	 * @param grid the current grid
-	 * @return If it has changed grid state
-	 */
-	static boolean lastRemainingCell(Grid grid, Bet bet) {
-		int cellIndex = grid.nextAvailableCell();
-		ArrayList<Integer> listOfValues = new ArrayList<>();
-		fillValues(listOfValues, grid.getWidth());
-		listOfValuesBlock(grid, listOfValues, cellIndex);
-		// Remove all values present in rows and columns in the block that doesn't include this cell
-		int blockPosX = cellIndex % 3;
-		int blockPosY = (cellIndex / 9) % 3;
-		int startBlock = grid.getBlockIndex(cellIndex);
-		for (int j = startBlock; j <= startBlock + grid.getHeight() * 2; j += grid.getHeight()) {
-			for (int i = j; i < j + 3; i++) {
-				if (i != cellIndex && grid.getNumber(i) == 0) {
-					int k = 0;
-					while (k < listOfValues.size()) {
-						if (grid.checkRow(i, listOfValues.get(k)) && grid.checkColumn(i, listOfValues.get(k))) {
-							listOfValues.remove(k);
-						} else {
-							k++;
-						}
-					}
+		for (List<Integer> unit : getUnits(grid)) {
+			int emptyCell = -1;
+			int emptyCount = 0;
+			for (int pos : unit) {
+				if (grid.getNumber(pos) == 0) {
+					emptyCell = pos;
+					emptyCount++;
+				}
+			}
+			if (emptyCount == 1) {
+				List<Integer> notes = grid.getNotes(emptyCell);
+				if (notes.size() == 1) {
+					return placeValue(grid, bet, emptyCell, notes.getFirst());
 				}
 			}
 		}
-		if (listOfValues.size() == 1) {
-			return placeValue(grid, bet, cellIndex, listOfValues.getFirst());
-		}
-
 		return false;
 	}
 
 	/**
-	 * Get the last possible value to assign to the current cell taking
-	 * in account the block, the row and the columns values already present that it belongs.
-	 * @param grid The current grid
-	 * @return If it changed the grid state
+	 * Last remaining cell: in a unit (row, column or block), if a missing value
+	 * appears in the notes of only one empty cell, that value is placed in this cell.
+	 * Relies on the notes: they must have been filled before (see {@link #annotate}).
+	 * Step-by-step: places a single value per call.
+	 * @param grid the current grid
+	 * @param bet bet to fill with the position and the placed value
+	 * @return true if a value was placed
+	 */
+	static boolean lastRemainingCell(Grid grid, Bet bet) {
+		int nbValues = Math.max(grid.getWidth(), grid.getHeight());
+
+		for (List<Integer> unit : getUnits(grid)) {
+			for (int value = 1; value <= nbValues; value++) {
+				if (unitContainsValue(grid, unit, value)) continue;
+				int onlyCell = -1;
+				int count = 0;
+				for (int pos : unit) {
+					if (grid.getNumber(pos) == 0 && grid.isCellContaining(pos, value)) {
+						onlyCell = pos;
+						count++;
+					}
+				}
+				if (count == 1) {
+					return placeValue(grid, bet, onlyCell, value);
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Last possible cell: if an empty cell has a single note left, that value is placed in the cell.
+	 * Relies on the notes: they must have been filled before (see {@link #annotate}).
+	 * Step-by-step: places a single value per call, scanning the cells row by row.
+	 * @param grid the current grid
+	 * @param bet bet to fill with the position and the placed value
+	 * @return true if a value was placed
 	 */
 	static boolean lastPossibleCell(Grid grid, Bet bet) {
-		int cellIndex = grid.nextAvailableCell();
-		ArrayList<Integer> listOfValues = new ArrayList<>();
-		fillValues(listOfValues, grid.getWidth());
-
-		listOfValuesBlock(grid, listOfValues, cellIndex);
-		listOfValuesColumn(grid, listOfValues, cellIndex);
-		listOfValuesRow(grid, listOfValues, cellIndex);
-		if (listOfValues.size() == 1) {
-			return placeValue(grid, bet, cellIndex, listOfValues.getFirst());
+		for (int pos = 0; pos < grid.getWidth() * grid.getHeight(); pos++) {
+			if (grid.getNumber(pos) != 0) continue;
+			List<Integer> notes = grid.getNotes(pos);
+			if (notes.size() == 1) {
+				return placeValue(grid, bet, pos, notes.getFirst());
+			}
 		}
-
 		return false;
 	}
 
 	/**
 	 * Wrap all basic rules : Last free cell, Last remaining cell, and Last possible cell.
 	 * @param grid The current grid
+	 * @param bet bet to fill with the position and the placed value
 	 * @return If one of those rule has changed the grid state
 	 */
-	static boolean BasicRules(Grid grid, Bet bet ) {
+	static boolean BasicRules(Grid grid, Bet bet) {
 		return lastFreeCell(grid, bet) || lastRemainingCell(grid, bet) || lastPossibleCell(grid, bet);
 	}
 
