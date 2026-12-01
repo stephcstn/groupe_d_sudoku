@@ -64,7 +64,7 @@ public class Cell {
      * @return 1 if the note is active, 0 otherwise
      */
     public int getNote(int value) {
-        return this.note[value - 1];
+        return this.note[value];
     }
 
     /**

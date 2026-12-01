@@ -3,14 +3,15 @@ package fr.univpoitiers.core.solver;
 import fr.univpoitiers.core.grid.Grid;
 import fr.univpoitiers.core.rules.RuleApplier;
 
-import java.util.ArrayList;
-import java.util.NoSuchElementException;
+import java.util.*;
 
 /**
  * Solves a Sudoku grid by repeatedly applying the deduction rules of {@link RuleApplier},
  * recording each successful step in an {@link ExecutionStack}.
  */
 public class Solver implements RuleApplier {
+
+    private Random random = new Random();
 
 	private ExecutionStack executionStack;
 	private Grid solvedGrid;
@@ -130,10 +131,88 @@ public class Solver implements RuleApplier {
 	 * @param grid the grid to check
 	 * @return the positions of the wrong entries; currently always {@code null}
 	 */
-	public int[] checkEntries(Grid grid) {
-		// TODO - implement Solver.checkEntries
-		return null;
-	}
+    public List<Integer> checkEntries(Grid grid, int[] rules) {
+        int totalCells = grid.getWidth() * grid.getHeight();
+        List<Integer> invalidPositions = new ArrayList<>();
+
+        for (int pos = 0; pos < totalCells; pos++) {
+            int val = grid.getNumber(pos);
+            if (!grid.isLocked(pos) && val != 0 && !grid.checkValidValues(pos, val)) {
+                invalidPositions.add(pos);
+            }
+        }
+
+        if (!invalidPositions.isEmpty()) {
+            return invalidPositions;
+        }
+
+        boolean needsResolve = (solvedGrid == null);
+        if (!needsResolve) {
+            for (int pos = 0; pos < totalCells; pos++) {
+                int val = grid.getNumber(pos);
+                if (val != 0 && val != solvedGrid.getNumber(pos)) {
+                    needsResolve = true; // Le joueur s'est écarté de la solution connue
+                    break;
+                }
+            }
+        }
+
+        if (needsResolve) {
+            Grid copy = new Grid(grid);
+            if (solve(copy, rules)) {
+                setSolvedGrid(copy);
+                return new ArrayList<>(); // Grille valide
+            }
+
+            copy = new Grid(grid); // Copie propre pour le backtracking
+            if (backtrack_grid(copy,0)) {
+                setSolvedGrid(copy);
+                return new ArrayList<>(); // Grille valide (autre solution trouvée)
+            }
+
+            // Aucune solution n'existe : on renvoie les cases posées par le joueur qui posent problème
+            for (int pos = 0; pos < totalCells; pos++) {
+                int val = grid.getNumber(pos);
+                if (!grid.isLocked(pos) && val != 0 && (solvedGrid == null || val != solvedGrid.getNumber(pos))) {
+                    invalidPositions.add(pos);
+                }
+            }
+        }
+
+        return invalidPositions;
+    }
+
+    public boolean backtrack_grid(Grid grid, int pos) {
+        int totalCells = grid.getWidth() * grid.getHeight();
+
+        if (pos == totalCells) {
+            return true;
+        }
+
+        if (grid.getNumber(pos) != 0) {
+            return backtrack_grid(grid, pos + 1);
+        }
+
+        int width = grid.getWidth();
+        List<Integer> candidates = new ArrayList<>(width);
+        for (int i = 1; i <= width; i++) {
+            candidates.add(i);
+        }
+        Collections.shuffle(candidates);
+
+        for (int val : candidates) {
+            if (grid.checkValidValues(pos, val)) {
+                grid.addNumber(pos, val);
+
+                if (backtrack_grid(grid, pos + 1)) {
+                    return true;
+                }
+
+                grid.removeNumber(pos);
+            }
+        }
+        return false;
+    }
 
 	/**
 	 * Generates a new puzzle in the given grid. Not implemented yet.
@@ -141,9 +220,11 @@ public class Solver implements RuleApplier {
 	 * @param grid the grid to fill
 	 * @throws UnsupportedOperationException always, until the method is implemented
 	 */
-	public void generate(Grid grid) {
-		// TODO - implement Solver.generate
-		throw new UnsupportedOperationException("generate n'est pas encore implémenté.");
+	public void generate(Grid grid,int countNumberLasting) {
+        backtrack_grid(grid,0);
+        setSolvedGrid(new Grid(grid));
+        reduce(grid, countNumberLasting);
+        grid.lockFilledCells();
 	}
 
 	/**
@@ -153,9 +234,19 @@ public class Solver implements RuleApplier {
 	 * @param countNumberLasting the number of values to keep
 	 * @throws UnsupportedOperationException always, until the method is implemented
 	 */
-	private void reduce(Grid grid, int countNumberLasting) {
-		// TODO - implement Solver.reduce
-		throw new UnsupportedOperationException("reduce n'est pas encore implémenté.");
-	}
+    private void reduce(Grid grid, int countNumberLasting) {
+        int totalCells = grid.getWidth() * grid.getHeight();
+
+        if (countNumberLasting < 0 ||  countNumberLasting > totalCells) {
+            throw new IllegalArgumentException("reduce error : countNumberLasting is out of bounds.");
+        }
+
+        while (totalCells - grid.getAvailableCells().size() > countNumberLasting) {
+            int pos = random.nextInt(totalCells);
+            if (grid.getNumber(pos) != 0) {
+                grid.removeNumber(pos);
+            }
+        }
+    }
 
 }
