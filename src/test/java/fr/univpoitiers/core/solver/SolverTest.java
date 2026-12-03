@@ -3,6 +3,9 @@ package fr.univpoitiers.core.solver;
 import fr.univpoitiers.core.grid.Grid;
 import org.junit.jupiter.api.*;
 
+/**
+ * Unit tests for {@link Solver}, verifying candidate annotation and solving workflows.
+ */
 public class SolverTest {
     private Grid grid;
     private Solver solver;

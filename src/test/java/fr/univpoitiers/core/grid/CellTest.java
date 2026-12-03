@@ -7,6 +7,10 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link Cell}, verifying default state, value assignment,
+ * locking behavior, and candidate note operations.
+ */
 class CellTest {
 
     private static final int NB_VARIABLES = 9;

@@ -9,6 +9,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+/**
+ * Unit tests for {@link SudokuCoreModel}, verifying coordinate mapping,
+ * cell input handling, locking mechanisms, and candidate note management.
+ */
 class SudokuCoreModelTest {
 
     private SudokuCoreModel model;
