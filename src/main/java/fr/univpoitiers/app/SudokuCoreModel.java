@@ -153,7 +153,7 @@ public class SudokuCoreModel {
     /**
      * Checks whether the cell (x, y) contains a given candidate note.
      *
-     * @param noteValue index of the note, starting at 0 (unlike {@link #getNote})
+     * @param noteValue digit of the note, starting at 1
      * @param x         column of the cell, starting at 0
      * @param y         row of the cell, starting at 0
      * @return true if the note is active
