@@ -359,4 +359,11 @@ public class SudokuAppController {
         refreshAllCells();
         updateLockDisplay();
     }
+
+    @FXML
+    private void clearGrid() {
+        coreModel.clearGrid();
+        refreshAllCells();
+        updateLockDisplay();
+    }
 }
