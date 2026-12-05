@@ -6,8 +6,7 @@ import java.util.List;
 import java.util.Set;
 
 import fr.univpoitiers.core.grid.Grid;
-
-
+import fr.univpoitiers.core.solver.Bet;
 
 
 /**
@@ -86,99 +85,106 @@ public interface RuleApplier {
 	}
 
 	/**
-	 * Process if the next cell available is the last in the block or in the row or in the column and a value can be assigned.
-	 * If possible, the value is set in the grid and removed from the available cells.
+	 * Places a deduced value in the grid and records it in the bet.
+	 * A deduction has no alternative, so the bet keeps an empty list of next choices.
 	 * @param grid current grid
-	 * @return If it has changed grid state
+	 * @param bet bet to fill with the position and the placed value
+	 * @param cellIndex index of the cell
+	 * @param value value to place
+	 * @return true if the value was accepted by the grid
 	 */
-	static boolean lastFreeCell(Grid grid) {
-		int cellIndex = grid.nextAvailableCell();
-		ArrayList<Integer> listOfValues = new ArrayList<>();
-
-		fillValues(listOfValues, grid.getWidth());
-		listOfValuesBlock(grid, listOfValues, cellIndex);
-		if (listOfValues.size() == 1) {
-			return grid.addNumber(cellIndex, listOfValues.getFirst());
-		}
-
-		fillValues(listOfValues, grid.getWidth());
-		listOfValuesRow(grid, listOfValues, cellIndex);
-		if (listOfValues.size() == 1) {
-			return grid.addNumber(cellIndex, listOfValues.getFirst());
-		}
-
-		fillValues(listOfValues, grid.getWidth());
-		listOfValuesColumn(grid , listOfValues, cellIndex);
-		if (listOfValues.size() == 1) {
-			return grid.addNumber(cellIndex, listOfValues.getFirst());
-		}
-		return false;
+	private static boolean placeValue(Grid grid, Bet bet, int cellIndex, int value) {
+		bet.setPos(cellIndex).setCurrent(value);
+		return grid.addNumber(cellIndex, value);
 	}
 
 	/**
-	 * Select all rows and columns in the block that doesn't include the current cell
-	 * and try to check if only one value can only be in the current cell and insert it if possible.
-	 * @param grid the current grid
-	 * @return If it has changed grid state
+	 * Last free cell: in a unit (row, column or block), if only one cell is still empty
+	 * and its notes hold a single value, that value is placed in the cell.
+	 * Relies on the notes: they must have been filled before (see {@link #annotate}).
+	 * Step-by-step: places a single value per call.
+	 * @param grid current grid
+	 * @param bet bet to fill with the position and the placed value
+	 * @return true if a value was placed
 	 */
-	static boolean lastRemainingCell(Grid grid) {
-		int cellIndex = grid.nextAvailableCell();
-		ArrayList<Integer> listOfValues = new ArrayList<>();
-		fillValues(listOfValues, grid.getWidth());
-		listOfValuesBlock(grid, listOfValues, cellIndex);
-		// Remove all values present in rows and columns in the block that doesn't include this cell
-		int blockPosX = cellIndex % 3;
-		int blockPosY = (cellIndex / 9) % 3;
-		int startBlock = grid.getBlockIndex(cellIndex);
-		for (int j = startBlock; j <= startBlock + grid.getHeight() * 2; j += grid.getHeight()) {
-			for (int i = j; i < j + 3; i++) {
-				if (i != cellIndex && grid.getNumber(i) == 0) {
-					int k = 0;
-					while (k < listOfValues.size()) {
-						if (grid.checkRow(i, listOfValues.get(k)) && grid.checkColumn(i, listOfValues.get(k))) {
-							listOfValues.remove(k);
-						} else {
-							k++;
-						}
-					}
+	static boolean lastFreeCell(Grid grid, Bet bet) {
+		for (List<Integer> unit : getUnits(grid)) {
+			int emptyCell = -1;
+			int emptyCount = 0;
+			for (int pos : unit) {
+				if (grid.getNumber(pos) == 0) {
+					emptyCell = pos;
+					emptyCount++;
+				}
+			}
+			if (emptyCount == 1) {
+				List<Integer> notes = grid.getNotes(emptyCell);
+				if (notes.size() == 1) {
+					return placeValue(grid, bet, emptyCell, notes.getFirst());
 				}
 			}
 		}
-		if (listOfValues.size() == 1) {
-			return grid.addNumber(cellIndex, listOfValues.getFirst());
-		}
-
 		return false;
 	}
 
 	/**
-	 * Get the last possible value to assign to the current cell taking
-	 * in account the block, the row and the columns values already present that it belongs.
-	 * @param grid The current grid
-	 * @return If it changed the grid state
+	 * Last remaining cell: in a unit (row, column or block), if a missing value
+	 * appears in the notes of only one empty cell, that value is placed in this cell.
+	 * Relies on the notes: they must have been filled before (see {@link #annotate}).
+	 * Step-by-step: places a single value per call.
+	 * @param grid the current grid
+	 * @param bet bet to fill with the position and the placed value
+	 * @return true if a value was placed
 	 */
-	static boolean lastPossibleCell(Grid grid) {
-		int cellIndex = grid.nextAvailableCell();
-		ArrayList<Integer> listOfValues = new ArrayList<>();
-		fillValues(listOfValues, grid.getWidth());
+	static boolean lastRemainingCell(Grid grid, Bet bet) {
+		int nbValues = Math.max(grid.getWidth(), grid.getHeight());
 
-		listOfValuesBlock(grid, listOfValues, cellIndex);
-		listOfValuesColumn(grid, listOfValues, cellIndex);
-		listOfValuesRow(grid, listOfValues, cellIndex);
-		if (listOfValues.size() == 1) {
-			return grid.addNumber(cellIndex, listOfValues.getFirst());
+		for (List<Integer> unit : getUnits(grid)) {
+			for (int value = 1; value <= nbValues; value++) {
+				if (unitContainsValue(grid, unit, value)) continue;
+				int onlyCell = -1;
+				int count = 0;
+				for (int pos : unit) {
+					if (grid.getNumber(pos) == 0 && grid.isCellContaining(pos, value)) {
+						onlyCell = pos;
+						count++;
+					}
+				}
+				if (count == 1) {
+					return placeValue(grid, bet, onlyCell, value);
+				}
+			}
 		}
+		return false;
+	}
 
+	/**
+	 * Last possible cell: if an empty cell has a single note left, that value is placed in the cell.
+	 * Relies on the notes: they must have been filled before (see {@link #annotate}).
+	 * Step-by-step: places a single value per call, scanning the cells row by row.
+	 * @param grid the current grid
+	 * @param bet bet to fill with the position and the placed value
+	 * @return true if a value was placed
+	 */
+	static boolean lastPossibleCell(Grid grid, Bet bet) {
+		for (int pos = 0; pos < grid.getWidth() * grid.getHeight(); pos++) {
+			if (grid.getNumber(pos) != 0) continue;
+			List<Integer> notes = grid.getNotes(pos);
+			if (notes.size() == 1) {
+				return placeValue(grid, bet, pos, notes.getFirst());
+			}
+		}
 		return false;
 	}
 
 	/**
 	 * Wrap all basic rules : Last free cell, Last remaining cell, and Last possible cell.
 	 * @param grid The current grid
+	 * @param bet bet to fill with the position and the placed value
 	 * @return If one of those rule has changed the grid state
 	 */
-	static boolean BasicRules(Grid grid) {
-		return lastFreeCell(grid) || lastRemainingCell(grid) || lastPossibleCell(grid);
+	static boolean BasicRules(Grid grid, Bet bet) {
+		return lastFreeCell(grid, bet) || lastRemainingCell(grid, bet) || lastPossibleCell(grid, bet);
 	}
 
 	/**
@@ -206,22 +212,342 @@ public interface RuleApplier {
 	}
 
 
-    /**
-     * Applies Naked K-tuples deduction rule on the grid. Not implemented yet.
-     * @param grid the current Sudoku grid
-     * @return If it has changed grid state; currently always true
-     */
-	static boolean KObvious(Grid grid){
-		return true;
+
+	/** Smallest tuple size of the default KObvious / KHidden (Pairs). */
+	int K_MIN = 2;
+	/** Largest tuple size of the default KObvious / KHidden (Triples). */
+	int K_MAX = 3;
+
+	/**
+	 * Applies Naked Pairs then Naked Triples on the grid.
+	 * Default version used by the Solver.
+	 * @param grid the current Sudoku grid
+	 * @return true if at least one candidate note was removed
+	 */
+	static boolean KObvious(Grid grid) {
+		return KObvious(grid, K_MIN, K_MAX);
 	}
 
-    /**
-     * Applies Hidden K-tuples deduction rule on the grid.
-     * @param grid the current Sudoku grid
-     * @return true if at least one candidate note was removed or a value was set
-     */
-	static boolean KHidden(Grid grid){
-		return true;
+	/**
+	 * Applies Naked Pairs (K = 2).
+	 * @param grid the current Sudoku grid
+	 * @return true if at least one candidate note was removed
+	 */
+	static boolean KObviousPair(Grid grid) {
+		return KObvious(grid, 2);
+	}
+
+	/**
+	 * Applies Naked Triples (K = 3).
+	 * @param grid the current Sudoku grid
+	 * @return true if at least one candidate note was removed
+	 */
+	static boolean KObviousTriple(Grid grid) {
+		return KObvious(grid, 3);
+	}
+
+	/**
+	 * Applies Naked Tuples (Quads, Quints, Sextets: K from 4 to 6).
+	 * @param grid the current Sudoku grid
+	 * @return true if at least one candidate note was removed
+	 */
+	static boolean KObviousTuples(Grid grid) {
+		return KObvious(grid, 4, 6);
+	}
+
+	/**
+	 * Applies the Naked K-tuples rule for one value of K (2 = Pairs, 3 = Triples, ...).
+	 * @param grid the current Sudoku grid
+	 * @param k size of the tuple, at least 2
+	 * @return true if at least one candidate note was removed
+	 * @throws IllegalArgumentException if k is lower than 2
+	 */
+	static boolean KObvious(Grid grid, int k) {
+		return KObvious(grid, k, k);
+	}
+
+	/**
+	 * Applies the Naked K-tuples rule for every K in [kMin, kMax] (K at least 2).
+	 * In a unit (row, column or block), if K cells only hold K values between them,
+	 * those values go in those cells: they are removed from the notes of the other cells.
+	 * A K that does not fit in a unit (K greater than or equal to its number of empty cells)
+	 * is simply skipped for that unit.
+	 * Step-by-step: stops as soon as one K-tuple has removed at least one note,
+	 * so a single deduction is applied per call. Never places a value.
+	 * @param grid the current Sudoku grid
+	 * @param kMin minimum tuple size (at least 2)
+	 * @param kMax maximum tuple size
+	 * @return true if at least one candidate note was removed
+	 * @throws IllegalArgumentException if kMin is lower than 2 or greater than kMax
+	 */
+	static boolean KObvious(Grid grid, int kMin, int kMax) {
+		if (kMin < 2 || kMin > kMax) {
+			throw new IllegalArgumentException("KObvious demande 2 <= kMin <= kMax");
+		}
+		int nbValues = Math.max(grid.getWidth(), grid.getHeight());
+
+		for (int k = kMin; k <= kMax; k++) {
+			for (List<Integer> unit : getUnits(grid)) {
+				List<Integer> empty = new ArrayList<>();
+				List<Integer> masks = new ArrayList<>();
+				for (int pos : unit) {
+					if (grid.getNumber(pos) != 0) continue;
+					empty.add(pos);
+					masks.add(candidatesMask(grid, pos, nbValues));
+				}
+				if (k < empty.size()
+						&& searchNaked(grid, empty, masks, k, 0, new ArrayList<>(), 0, nbValues)) {
+					return true; // une seule déduction par appel
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Returns all units of the grid: rows, columns, then blocks.
+	 * Each unit is a list of 1D cell positions.
+	 */
+	private static List<List<Integer>> getUnits(Grid grid) {
+		int width = grid.getWidth();
+		int height = grid.getHeight();
+		int bw = grid.getBlockWidth();
+		int bh = grid.getBlockHeight();
+		List<List<Integer>> units = new ArrayList<>();
+
+		for (int row = 0; row < height; row++) {
+			List<Integer> unit = new ArrayList<>();
+			for (int col = 0; col < width; col++) unit.add(row * width + col);
+			units.add(unit);
+		}
+		for (int col = 0; col < width; col++) {
+			List<Integer> unit = new ArrayList<>();
+			for (int row = 0; row < height; row++) unit.add(row * width + col);
+			units.add(unit);
+		}
+		for (int by = 0; by < height; by += bh) {
+			for (int bx = 0; bx < width; bx += bw) {
+				List<Integer> unit = new ArrayList<>();
+				for (int dy = 0; dy < bh; dy++)
+					for (int dx = 0; dx < bw; dx++)
+						unit.add((by + dy) * width + (bx + dx));
+				units.add(unit);
+			}
+		}
+		return units;
+	}
+
+	/**
+	 * Encodes the candidate notes of a cell as a bitmask (bit note - 1 = note, notes from 1 to n).
+	 */
+	private static int candidatesMask(Grid grid, int pos, int nbValues) {
+		int mask = 0;
+		for (int note = 1; note <= nbValues; note++)
+			if (grid.isCellContaining(pos, note)) mask |= 1 << (note - 1);
+		return mask;
+	}
+
+	/**
+	 * Recursively enumerates combinations of k cells whose union of candidates
+	 * has exactly k values, then removes those values from the other cells.
+	 * Stops at the first K-tuple that removes at least one note.
+	 */
+	private static boolean searchNaked(Grid grid, List<Integer> empty, List<Integer> masks,
+									   int k, int start, List<Integer> chosen, int union, int nbValues) {
+		if (Integer.bitCount(union) > k) return false;   // élagage : déjà trop de candidats
+
+		if (chosen.size() == k) {
+			if (Integer.bitCount(union) != k) return false;
+			boolean changed = false;
+			for (int i = 0; i < empty.size(); i++) {
+				if (chosen.contains(i)) continue;
+				int pos = empty.get(i);
+				for (int note = 1; note <= nbValues; note++) {
+					if ((union & (1 << (note - 1))) != 0 && grid.isCellContaining(pos, note)) {
+						grid.removeNote(pos, note);
+						changed = true;
+					}
+				}
+			}
+			return changed;
+		}
+
+		for (int i = start; i < empty.size(); i++) {
+			int m = masks.get(i);
+			if (m == 0 || Integer.bitCount(m) > k) continue;  // une cellule à plus de k candidats ne peut pas en faire partie
+			chosen.add(i);
+			boolean changed = searchNaked(grid, empty, masks, k, i + 1, chosen, union | m, nbValues);
+			chosen.remove(chosen.size() - 1);
+			if (changed) return true;  // arrêt dès la première élimination
+		}
+		return false;
+	}
+
+	/**
+	 * Applies Hidden Pairs then Hidden Triples on the grid.
+	 * Default version used by the Solver.
+	 * @param grid the current Sudoku grid
+	 * @return true if at least one candidate note was removed
+	 */
+	static boolean KHidden(Grid grid) {
+		return KHidden(grid, K_MIN, K_MAX);
+	}
+
+	/**
+	 * Applies the Hidden Pair.
+	 * @param grid the current Sudoku grid
+	 * @return true if at least one candidate note was removed
+	 * @throws IllegalArgumentException if k is not supported
+	 */
+	static boolean KHiddenPair(Grid grid) {
+		return KHidden(grid, 2, 2);
+	}
+
+	/**
+	 * Applies the Hidden Triple.
+	 * @param grid the current Sudoku grid
+	 * @return true if at least one candidate note was removed
+	 * @throws IllegalArgumentException if k is not supported
+	 */
+	static boolean KHiddenTriple(Grid grid) {
+		return KHidden(grid, 3, 3);
+	}
+
+	/**
+	 * Applies the Hidden Tuples (Quads, Quints, Sextets: K from 4 to 6).
+	 * @param grid the current Sudoku grid
+	 * @return true if at least one candidate note was removed
+	 */
+	static boolean KHiddenTuples(Grid grid) {
+		return KHidden(grid, 4,4);
+	}
+
+	/**
+	 * Applies the Hidden Single: in a unit (row, column or block), if a value
+	 * can only go in one cell, that value is placed in this cell.
+	 * Unlike the other Hidden rules, this one places a value (through {@link Grid#addNumber},
+	 * which also removes the value from the notes of the row, column and block).
+	 * Step-by-step: places a single value per call.
+	 * @param grid the current Sudoku grid
+	 * @return true if a value was placed
+	 */
+	static boolean KHiddenSingle(Grid grid) {
+		int nbValues = Math.max(grid.getWidth(), grid.getHeight());
+
+		for (List<Integer> unit : getUnits(grid)) {
+			for (int value = 1; value <= nbValues; value++) {
+				if (unitContainsValue(grid, unit, value)) continue;
+				int onlyCell = -1;
+				int count = 0;
+				for (int pos : unit) {
+					if (grid.getNumber(pos) == 0 && grid.isCellContaining(pos, value)) {
+						onlyCell = pos;
+						count++;
+					}
+				}
+				if (count == 1) {
+					return grid.addNumber(onlyCell, value); // une seule déduction par appel
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Applies the Hidden K-tuples rule for every K in [kMin, kMax] (K at least 2).
+	 * In a unit (row, column or block), if K values can only go in the same K cells,
+	 * those cells cannot hold any other value: every other note is removed from them.
+	 * A K that does not fit in a unit (K greater than or equal to its number of empty cells)
+	 * is simply skipped for that unit.
+	 * Step-by-step: stops as soon as one K-tuple has removed at least one note,
+	 * so a single deduction is applied per call. Never places a value
+	 * (K = 1 is the Hidden Single, see {@link #KHiddenSingle}).
+	 * @param grid the current Sudoku grid
+	 * @param kMin minimum tuple size (at least 2)
+	 * @param kMax maximum tuple size
+	 * @return true if at least one candidate note was removed
+	 * @throws IllegalArgumentException if kMin is lower than 2 or greater than kMax
+	 */
+	static boolean KHidden(Grid grid, int kMin, int kMax) {
+		if (kMin < 2 || kMin > kMax) {
+			throw new IllegalArgumentException(
+					"KHidden demande 2 <= kMin <= kMax (K = 1 : utiliser KHiddenSingle)");
+		}
+		int nbValues = Math.max(grid.getWidth(), grid.getHeight());
+
+		for (int k = kMin; k <= kMax; k++) {
+			for (List<Integer> unit : getUnits(grid)) {
+				List<Integer> empty = new ArrayList<>();
+				for (int pos : unit) {
+					if (grid.getNumber(pos) == 0) empty.add(pos);
+				}
+				if (k >= empty.size()) continue; // the tuple would fill the whole unit: nothing to learn
+
+				// For each value still missing from the unit: bitmask of the empty cells that can hold it
+				List<Integer> values = new ArrayList<>();
+				List<Integer> cellMasks = new ArrayList<>();
+				for (int value = 1; value <= nbValues; value++) {
+					if (unitContainsValue(grid, unit, value)) continue;
+					int mask = 0;
+					for (int i = 0; i < empty.size(); i++) {
+						if (grid.isCellContaining(empty.get(i), value)) mask |= 1 << i;
+					}
+					if (mask != 0) {
+						values.add(value);
+						cellMasks.add(mask);
+					}
+				}
+				if (searchHidden(grid, empty, values, cellMasks, k, 0, new ArrayList<>(), 0, nbValues)) {
+					return true; // une seule déduction par appel
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Returns true if the value is already placed in one of the cells of the unit. */
+	private static boolean unitContainsValue(Grid grid, List<Integer> unit, int value) {
+		for (int pos : unit) {
+			if (grid.getNumber(pos) == value) return true;
+		}
+		return false;
+	}
+
+	/**
+	 * Recursively enumerates combinations of k values whose possible cells (union)
+	 * are exactly k cells, then removes every other note from those cells.
+	 * Stops at the first K-tuple that removes at least one note.
+	 */
+	private static boolean searchHidden(Grid grid, List<Integer> empty, List<Integer> values,
+										List<Integer> cellMasks, int k, int start, List<Integer> chosen,
+										int union, int nbValues) {
+		if (Integer.bitCount(union) > k) return false; // élagage : déjà trop de cases
+
+		if (chosen.size() == k) {
+			if (Integer.bitCount(union) != k) return false;
+			boolean changed = false;
+			for (int i = 0; i < empty.size(); i++) {
+				if ((union & (1 << i)) == 0) continue;
+				int pos = empty.get(i);
+				for (int note = 1; note <= nbValues; note++) {
+					if (!chosen.contains(note) && grid.isCellContaining(pos, note)) {
+						grid.removeNote(pos, note);
+						changed = true;
+					}
+				}
+			}
+			return changed;
+		}
+
+		for (int i = start; i < values.size(); i++) {
+			int m = cellMasks.get(i);
+			if (Integer.bitCount(m) > k) continue; // une valeur possible dans plus de k cases ne peut pas en faire partie
+			chosen.add(values.get(i));
+			boolean changed = searchHidden(grid, empty, values, cellMasks, k, i + 1, chosen, union | m, nbValues);
+			chosen.remove(chosen.size() - 1);
+			if (changed) return true; // arrêt dès la première élimination
+		}
+		return false;
 	}
 
     /**
@@ -822,13 +1148,68 @@ public interface RuleApplier {
     }
 
 	/**
-	 * Fallback rule applied when no other deduction rule progresses. Not implemented yet.
-	 *
+	 * Naive backtracking (iterative version of the recursive algorithm):
+	 * empty cells are visited in a fixed order (row by row, left to right) and
+	 * values are tried in increasing order (1 to n). When no value fits a cell,
+	 * the algorithm goes back to the previous cell and tries its next value.
+	 * Stops at the first solution found.
 	 * @param grid the current Sudoku grid
-	 * @return If it has changed grid state; currently always true
+	 * @param bet bet (not filled yet)
+	 * @return true if the grid has been completed, false if it was already full
+	 *         or has no solution (in which case the grid is left unchanged)
 	 */
-	static boolean FirstNaive(Grid grid){
-		return true;
+	static boolean FirstNaive(Grid grid, Bet bet){
+		int nbValues = Math.max(grid.getWidth(), grid.getHeight());
+
+		// Ordre de parcours fixé : cases vides de haut en bas, de gauche à droite
+		List<Integer> empty = new ArrayList<>();
+		for (int pos = 0; pos < grid.getWidth() * grid.getHeight(); pos++) {
+			if (grid.getNumber(pos) == 0) empty.add(pos);
+		}
+		if (empty.isEmpty()) return false;
+
+		int i = 0;
+		while (i >= 0 && i < empty.size()) {
+			int pos = empty.get(i);
+			// Reprend à la valeur suivante (1 si la case est vide)
+			int val = grid.getNumber(pos) + 1;
+			if (grid.getNumber(pos) != 0) grid.removeNumber(pos);
+
+			while (val <= nbValues && !grid.checkValidValues(pos, val)) val++;
+
+			if (val <= nbValues) {
+				grid.addNumber(pos, val);
+				i++;   // case suivante
+			} else {
+				i--;   // aucune valeur possible : retour arrière (la case reste vide)
+			}
+		}
+		return i == empty.size();
+	}
+
+	/** Same as {@link #lastFreeCell(Grid, Bet)} without tracking a bet. */
+	static boolean lastFreeCell(Grid grid) {
+		return lastFreeCell(grid, new Bet());
+	}
+
+	/** Same as {@link #lastRemainingCell(Grid, Bet)} without tracking a bet. */
+	static boolean lastRemainingCell(Grid grid) {
+		return lastRemainingCell(grid, new Bet());
+	}
+
+	/** Same as {@link #lastPossibleCell(Grid, Bet)} without tracking a bet. */
+	static boolean lastPossibleCell(Grid grid) {
+		return lastPossibleCell(grid, new Bet());
+	}
+
+	/** Same as {@link #BasicRules(Grid, Bet)} without tracking a bet. */
+	static boolean BasicRules(Grid grid) {
+		return BasicRules(grid, new Bet());
+	}
+
+	/** Same as {@link #FirstNaive(Grid, Bet)} without tracking a bet. */
+	static boolean FirstNaive(Grid grid) {
+		return FirstNaive(grid, new Bet());
 	}
 
 }

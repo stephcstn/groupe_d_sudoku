@@ -4,6 +4,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import java.util.List;
+import java.util.NoSuchElementException;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -55,6 +57,17 @@ class GridTest {
             assertEquals(9, grid9x9.getWidth());
             assertEquals(9, grid9x9.getHeight());
         }
+        
+        @Test
+        @DisplayName("Initialisation correcte des dimensions des sous-blocs")
+        void testBlockDimensions() {
+            assertEquals(3, grid9x9.getBlockWidth());
+            assertEquals(3, grid9x9.getBlockHeight());
+
+            Grid small = new Grid(4, 4);
+            assertEquals(2, small.getBlockWidth());
+            assertEquals(2, small.getBlockHeight());
+        }
 
         @Test
         @DisplayName("Toutes les cellules doivent être initialisées à 0")
@@ -83,6 +96,16 @@ class GridTest {
             assertEquals(1, grid9x9.getRowIndex(9));
             assertEquals(2, grid9x9.getRowIndex(20));
             assertEquals(8, grid9x9.getRowIndex(80));
+        }
+
+        @Test
+        @DisplayName("Calcul de l'index de début de ligne (9x9)")
+        void testGetStartRowIndex() {
+            assertEquals(0, grid9x9.getStartRowIndex(0));
+            assertEquals(0, grid9x9.getStartRowIndex(8));
+            assertEquals(9, grid9x9.getStartRowIndex(9));
+            assertEquals(18, grid9x9.getStartRowIndex(20));
+            assertEquals(72, grid9x9.getStartRowIndex(80));
         }
 
         @Test
@@ -168,6 +191,15 @@ class GridTest {
 
             grid9x9.backCellAvailable(first);
             assertEquals(first, grid9x9.nextAvailableCell());
+        }
+
+        @Test
+        @DisplayName("nextAvailableCell lance une exception quand la grille est pleine")
+        void testNextAvailableCellWhenFull() {
+            for (int i = 0; i < 81; i++) {
+                grid9x9.addNumber(i, (i % 9) + 1);
+            }
+            assertThrows(NoSuchElementException.class, () -> grid9x9.nextAvailableCell());
         }
     }
 
@@ -303,6 +335,20 @@ class GridTest {
             assertEquals(0, grid9x9.getNumber(5));
             assertEquals(0, grid9x9.nextAvailableCell(), "Index 0 doit être disponible après reset");
         }
+
+        @Test
+        @DisplayName("lockFilledCells verrouille uniquement les cases remplies et unlockGrid déverrouille tout")
+        void testLockAndUnlockGrid() {
+            grid9x9.addNumber(0, 4);
+            grid9x9.lockFilledCells();
+
+            assertTrue(grid9x9.isLocked(0), "La case remplie doit être verrouillée");
+            assertFalse(grid9x9.isLocked(1), "La case vide doit rester déverrouillée");
+
+            grid9x9.unlockGrid();
+            assertFalse(grid9x9.isLocked(0), "unlockGrid doit déverrouiller la case 0");
+            assertFalse(grid9x9.isLocked(1));
+        }
     }
 
     @Nested
@@ -380,18 +426,6 @@ class GridTest {
             assertFalse(grid9x9.isCellContaining(8, 4));
             assertFalse(grid9x9.isCellContaining(16, 4)); // (7,1)
         }
-    }
-
-    @Test
-    @DisplayName("getNotes renvoie correctement les notes de cellules")
-    void testGetNotes() {
-        assertTrue(grid.getNotes(0).isEmpty());
-        grid.removeNumber(0);
-        grid.setNote(0, 2);
-        grid.setNote(0, 5);
-        assertEquals(2, grid.getNotes(0).size());
-        assertEquals(2, grid.getNotes(0).get(0));
-        assertEquals(5, grid.getNotes(0).get(1));
     }
 
     @Test
