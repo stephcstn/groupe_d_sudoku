@@ -41,6 +41,7 @@ public class Solver implements RuleApplier {
 	public boolean solve(Grid grid, int[] rules) {
 		int ruleApplierIndex = 0;
 		boolean hasNextValue = rules.length > 0;
+		executionStack.clear();
 		try {
 			grid.nextAvailableCell(); // Throws NoSuchElementException if there's
 			RuleApplier.annotate(grid);
@@ -53,7 +54,7 @@ public class Solver implements RuleApplier {
 			Bet bet = new Bet();
 			switch (rules[ruleApplierIndex]) {
 				case 0:
-					if (RuleApplier.lastFreeCell(grid)) {
+					if (RuleApplier.lastFreeCell(grid, bet)) {
 						executionStack.stack(clonedGridToStack, bet);
 						ruleApplierIndex = 0;
 					} else {
@@ -61,7 +62,7 @@ public class Solver implements RuleApplier {
 					}
 					break;
 				case 1:
-					if (RuleApplier.lastRemainingCell(grid)) {
+					if (RuleApplier.lastRemainingCell(grid, bet)) {
 						executionStack.stack(clonedGridToStack, bet);
 						ruleApplierIndex = 0;
 					} else {
@@ -69,8 +70,8 @@ public class Solver implements RuleApplier {
 					}
 					break;
 				case 2:
-					if (RuleApplier.lastPossibleCell(grid)) {
-						executionStack.stack(grid, bet);
+					if (RuleApplier.lastPossibleCell(grid, bet)) {
+						executionStack.stack(clonedGridToStack, bet);
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
@@ -133,8 +134,8 @@ public class Solver implements RuleApplier {
 					}
 					break;
 				case 11:
-					if (RuleApplier.FirstNaive(grid)) {
-						executionStack.stack(grid, bet);
+					if (RuleApplier.FirstNaive(grid, bet)) {
+						executionStack.stack(clonedGridToStack, bet);
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
@@ -142,20 +143,26 @@ public class Solver implements RuleApplier {
 					break;
 			}
 			if (ruleApplierIndex == rules.length) {
-				Pair<Grid, Bet> backState = executionStack.pop();
+				Pair<Grid, Bet> backState;
+				try {
+					 backState = executionStack.pop();
+				} catch (NoSuchElementException e) {
+					return false;
+				}
 				// Unstack until we had to choose between 2 values
 				while (!executionStack.isEmpty() && backState.getItem2().getNextChoices().isEmpty()) {
 					backState = executionStack.pop();
 					if (executionStack.isEmpty() && backState.getItem2().getNextChoices().isEmpty()) return false;
 				}
-				Bet betItem2 = backState.getItem2();
+				if (backState.getItem2().getNextChoices().isEmpty()) return false;
+				bet = backState.getItem2();
 				// Remove the next choice to put it at the same position
-				betItem2.setCurrent(backState.getItem2().getNextChoices().removeFirst());
+				bet.setCurrent(backState.getItem2().getNextChoices().removeFirst());
 				clonedGridToStack = new Grid(backState.getItem1());
 				// Stack again with new bet state
-				executionStack.stack(clonedGridToStack, betItem2);
+				executionStack.stack(clonedGridToStack, bet);
 				// Then update the current grid & back in solving
-				backState.getItem1().addNumber(betItem2.getPos(), betItem2.getCurrent());
+				backState.getItem1().addNumber(bet.getPos(), bet.getCurrent());
 				grid = backState.getItem1();
 				ruleApplierIndex = 0;
 			}
