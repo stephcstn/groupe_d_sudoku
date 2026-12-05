@@ -3,14 +3,9 @@ package fr.univpoitiers.core.solver;
 import fr.univpoitiers.core.grid.Grid;
 import org.junit.jupiter.api.*;
 
-import java.util.List;
-
-import static org.junit.jupiter.api.Assertions.*;
-
 public class SolverTest {
-    private Grid solvedSampleGrid;
+    private Grid grid;
     private Solver solver;
-    private final int[] allRules = {0, 1, 3, 4, 5, 6, 7, 8};
 
     private void populateGrid(Grid targetGrid, int[] values) {
         for (int i = 0; i < values.length; i++) {
@@ -22,6 +17,8 @@ public class SolverTest {
 
     @BeforeEach
     void setUp() {
+        grid = new Grid(9, 9);
+        solver = new Solver();
         solvedSampleGrid = new Grid(9, 9);
         solver = new Solver(null);
 

@@ -4,7 +4,6 @@ import fr.univpoitiers.core.grid.Grid;
 import fr.univpoitiers.utils.Pair;
 
 import java.util.ArrayList;
-import java.util.EmptyStackException;
 
 /**
  * History of the grid states produced while solving, each paired with the index of the
@@ -12,44 +11,42 @@ import java.util.EmptyStackException;
  */
 public class ExecutionStack {
 
-	private ArrayList<Pair<Grid, Integer>> stack;
+	private ArrayList<Pair<Grid, Bet>> stack;
 
 	/**
 	 * Creates an empty execution stack. Not implemented yet.
 	 *
 	 * @throws UnsupportedOperationException always, until the class is implemented
 	 */
-    public ExecutionStack() {
-        this.stack = new ArrayList<>();
-    }
+	public ExecutionStack() {
+		stack = new ArrayList<>();
+	}
 
 	/**
 	 * Pushes a grid state together with the rule that produced it. Not implemented yet.
 	 *
 	 * @param grid the grid state to save
-	 * @param rule the index of the applied rule, or -1 for the initial annotation
+	 * @param bet bet of choosing a value instead of others
 	 * @throws UnsupportedOperationException always, until the method is implemented
 	 */
-    public void stack(Grid grid, Integer rule) {
-        Pair<Grid, Integer> entry = new Pair<>();
-        entry.setItem1(grid);
-        entry.setItem2(rule);
-        stack.add(entry);
-    }
+	public ExecutionStack stack(Grid grid, Bet bet) {
+		stack.add(new Pair<Grid, Bet>()
+				.setItem1(grid)
+				.setItem2(bet)
+		);
+		return this;
+	}
 
 	/**
 	 * Removes and returns the last saved state.
-	 *
-	 *
-	 * empty 0x0 grid paired with rule 0, without reading the stack.</p>
-	 *
-	 * @return the last grid state and the rule that produced it
+	 * @return the last grid state and the rule to retrieve it
 	 */
-    public Pair<Grid, Integer> pop() {
-        if (stack.isEmpty()) {
-            throw new EmptyStackException();
-        }
-        return stack.remove(stack.size() - 1);
-    }
+	public Pair<Grid, Bet> pop() {
+		return stack.removeLast();
+	}
 
+	/**
+	 * Returns if the current stack is empty
+	 */
+	public boolean isEmpty() { return stack.isEmpty(); }
 }
