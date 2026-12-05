@@ -1,6 +1,5 @@
 package fr.univpoitiers.app;
 
-import fr.univpoitiers.core.grid.Cell;
 import fr.univpoitiers.core.grid.Grid;
 import fr.univpoitiers.core.solver.Solver;
 
@@ -22,9 +21,14 @@ public class SudokuCoreModel {
      *
      * @throws UnsupportedOperationException always, until the generator is available
      */
-    public void generateGrid() {
-        // TODO : Dépendra de l'implémentation de Solver / Generator
-        throw new UnsupportedOperationException();
+    public void generateGrid(int cluesCount) {
+        Grid grid = requireGrid();
+        if (solver == null) {
+            solver = new Solver();
+        }
+        grid.resetGrid();
+        solver.generate(grid, cluesCount);
+        gridLocked = true;
     }
 
     /**
@@ -36,7 +40,6 @@ public class SudokuCoreModel {
     public void createGrid(int width, int height) {
         currentGrid = new Grid(width, height);
         gridLocked = false;
-        currentGrid.printGrid();
     }
 
     /**
@@ -54,12 +57,16 @@ public class SudokuCoreModel {
 
         if (value == 0) {
             grid.removeNumber(pos);
-            grid.printGrid();
             return true;
         }
 
+        List<Integer> savedNotes = grid.getNotes(pos);
         boolean accepted = grid.addNumber(pos, value);
-        grid.printGrid();
+        if (accepted) {
+            for (int note : savedNotes) {
+                grid.setNote(pos, note);
+            }
+        }
         return accepted;
     }
 
@@ -68,21 +75,17 @@ public class SudokuCoreModel {
      *
      * @return an array of the 1D indices of the cells containing an error
      */
-    public int[] checkEntries() {
+    public int[] checkValidValues() {
         Grid grid = requireGrid();
         int totalCells = grid.getWidth() * grid.getHeight();
         List<Integer> invalidPositions = new ArrayList<>();
 
         for (int pos = 0; pos < totalCells; pos++) {
             int val = grid.getNumber(pos);
-            if (val != 0) {
-                // checkValidValues vérifie la cohérence ligne, colonne, bloc
-                if (!grid.checkValidValues(pos, val)) {
-                    invalidPositions.add(pos);
-                }
+            if (val != 0 && !grid.checkValidValues(pos, val)) {
+                invalidPositions.add(pos);
             }
         }
-
         return invalidPositions.stream().mapToInt(Integer::intValue).toArray();
     }
 
@@ -103,7 +106,6 @@ public class SudokuCoreModel {
     public void resetGrid() {
         requireGrid().resetGrid();
         gridLocked = false;
-        currentGrid.printGrid();
     }
 
     /**
@@ -125,7 +127,6 @@ public class SudokuCoreModel {
     public void lockFilledCells() {
         requireGrid().lockFilledCells();
         gridLocked = true;
-        currentGrid.printGrid();
     }
 
     /**
@@ -134,7 +135,6 @@ public class SudokuCoreModel {
     public void unlockGrid() {
         requireGrid().unlockGrid();
         gridLocked = false;
-        currentGrid.printGrid();
     }
 
     /**
@@ -151,7 +151,6 @@ public class SudokuCoreModel {
      */
     public void clearGrid() {
         requireGrid().clearEntries();
-        currentGrid.printGrid();
     }
 
     // -------------------------------------------------------------------------
@@ -161,7 +160,7 @@ public class SudokuCoreModel {
     /**
      * Checks whether the cell (x, y) contains a given candidate note.
      *
-     * @param noteValue index of the note, starting at 0 (unlike {@link #getNote})
+     * @param noteValue digit of the note, starting at 1
      * @param x         column of the cell, starting at 0
      * @param y         row of the cell, starting at 0
      * @return true if the note is active
@@ -206,7 +205,7 @@ public class SudokuCoreModel {
      */
     public boolean getNote(int noteValue, int x, int y) {
         Grid grid = requireGrid();
-        return grid.isCellContaining(grid.cellToIndex(x, y), noteValue - 1);
+        return grid.isCellContaining(grid.cellToIndex(x, y), noteValue);
     }
 
     /**
@@ -216,16 +215,15 @@ public class SudokuCoreModel {
      * @param x         column of the cell, starting at 0
      * @param y         row of the cell, starting at 0
      */
+
     public void toggleNote(int noteValue, int x, int y) {
         Grid grid = requireGrid();
         int pos = grid.cellToIndex(x, y);
-        int index = noteValue - 1;
-        if (grid.isCellContaining(pos, index)) {
-            grid.removeNote(pos, index);
+        if (grid.isCellContaining(pos, noteValue)) {
+            grid.removeNote(pos, noteValue);
         } else {
-            grid.setNote(pos, index);
+            grid.setNote(pos, noteValue);
         }
-        grid.printGrid();
     }
 
     /**
@@ -237,7 +235,23 @@ public class SudokuCoreModel {
     public void clearCellNotes(int x, int y) {
         Grid grid = requireGrid();
         grid.clearNotes(grid.cellToIndex(x, y));
-        grid.printGrid();
+    }
+
+    public int[] getRowAndColumn(int pos) {
+        int row = currentGrid.getRowIndex(pos);
+        int column = currentGrid.getColumnIndex(pos);
+        return new int[]{row, column};
+    }
+
+    public boolean isGridComplete() {
+        Grid grid = requireGrid();
+        int totalCells = grid.getWidth() * grid.getHeight();
+        for (int pos = 0; pos < totalCells; pos++) {
+            if (grid.getNumber(pos) == 0) {
+                return false;
+            }
+        }
+        return true;
     }
 
 

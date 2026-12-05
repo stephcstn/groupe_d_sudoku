@@ -1,6 +1,7 @@
 package fr.univpoitiers.core.rules;
 
 import fr.univpoitiers.core.grid.Grid;
+import fr.univpoitiers.core.solver.Bet;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -56,158 +57,151 @@ public class BasicRulesTest {
         }
     }
 
+    /** Converts (row, column) coordinates into a 1D index. */
+    private static int pos(int row, int col) {
+        return row * 9 + col;
+    }
+
+    /** Empties the given cells of the solved grid, then fills the notes of the empty cells. */
+    private void clearAndAnnotate(int... positions) {
+        for (int p : positions) {
+            grid.removeNumber(p);
+        }
+        RuleApplier.annotate(grid);
+    }
+
+    /** Returns an empty 9x9 grid whose cells hold every note (1 to 9). */
+    private static Grid annotatedEmptyGrid() {
+        Grid empty = new Grid(9, 9);
+        RuleApplier.annotate(empty);
+        return empty;
+    }
+
     @Nested
-    @DisplayName("lastFreeCell: 4 type of situations the rule can solve : block, row, column, and no criteria matching.")
+    @DisplayName("lastFreeCell: a unit with a single empty cell holding a single note")
     class LastFreeCell {
         @Test
-        @DisplayName("Block, row and column the cell belongs contains 2 values unassigned.")
-        void lastFreeCell_2inBlockRowColumn() {
-            // Even if there are more than 1 unassigned values in the block,
-            // column or row can satisfy the rule.
-            grid.removeNumber(0);
-            grid.removeNumber(7);
-            grid.removeNumber(10);
-            grid.removeNumber(72);
-            grid.backCellAvailable(0);
-            grid.backCellAvailable(7);
-            grid.backCellAvailable(10);
-            grid.backCellAvailable(72);
+        @DisplayName("Every unit has at least 2 empty cells: nothing is placed")
+        void lastFreeCell_noUnitWithOneEmptyCell() {
+            clearAndAnnotate(pos(0, 0), pos(0, 1), pos(1, 0), pos(1, 1));
+            Grid before = new Grid(grid);
 
             Assertions.assertFalse(RuleApplier.lastFreeCell(grid));
+            Assertions.assertEquals(before, grid);
         }
 
         @Test
-        @DisplayName("One value still unassigned in the block")
-        void lastFreeCell_lastValueBlock() {
-            // Isolating situation from the row and the column
-            grid.removeNumber(0);
-            grid.removeNumber(5);
-            grid.removeNumber(27);
-            grid.backCellAvailable(0);
-            grid.backCellAvailable(5);
-            grid.backCellAvailable(27);
+        @DisplayName("Single empty cell in its units: its only note is placed and recorded in the bet")
+        void lastFreeCell_placesTheOnlyNote() {
+            clearAndAnnotate(pos(0, 0));
+            Bet bet = new Bet();
 
-            Assertions.assertTrue(RuleApplier.lastFreeCell(grid));
-            Assertions.assertEquals(4, grid.getNumber(0));
-            Assertions.assertEquals(0, grid.getNumber(5));
+            Assertions.assertTrue(RuleApplier.lastFreeCell(grid, bet));
+            Assertions.assertEquals(4, grid.getNumber(pos(0, 0)));
+            Assertions.assertEquals(pos(0, 0), bet.getPos());
+            Assertions.assertEquals(4, bet.getCurrent());
+            Assertions.assertTrue(bet.getNextChoices().isEmpty());
         }
 
         @Test
-        @DisplayName("One value still unassigned in row")
-        void lastFreeCell_lastValueRow() {
-            // Isolating situation from the block and the column
-            grid.removeNumber(5);
-            grid.removeNumber(13);
-            grid.removeNumber(50);
-            grid.backCellAvailable(5);
-            grid.backCellAvailable(13);
-            grid.backCellAvailable(50);
+        @DisplayName("Single empty cell without any note: nothing is placed")
+        void lastFreeCell_ignoresCellWithoutNote() {
+            clearAndAnnotate(pos(0, 0));
+            grid.removeNote(pos(0, 0), 4);
 
-            Assertions.assertTrue(RuleApplier.lastFreeCell(grid));
-        }
-
-        @Test
-        @DisplayName("One value still unassigned in column")
-        void lastFreeCell_lastValueColumn() {
-            // Isolating situation from the block and the row
-            grid.removeNumber(28);
-            grid.removeNumber(29);
-            grid.backCellAvailable(28);
-            grid.backCellAvailable(29);
-
-            Assertions.assertTrue(RuleApplier.lastFreeCell(grid));
-            Assertions.assertEquals(4, grid.getNumber(28));
+            Assertions.assertFalse(RuleApplier.lastFreeCell(grid));
+            Assertions.assertEquals(0, grid.getNumber(pos(0, 0)));
         }
     }
 
     @Nested
-    @DisplayName("lastRemainingCell : 3 types of situation valid in permutation")
+    @DisplayName("lastRemainingCell: a value noted in a single cell of a unit")
     class LastRemainingCell {
         @Test
-        @DisplayName("The cell unassigned is in a corner")
-        void lastRemainingCell_inCorner() {
-            grid.removeNumber(0);
-            grid.removeNumber(2);
-            grid.removeNumber(11);
-            grid.removeNumber(18);
-            grid.removeNumber(20);
-            grid.backCellAvailable(0);
-            grid.backCellAvailable(2);
-            grid.backCellAvailable(11);
-            grid.backCellAvailable(18);
-            grid.backCellAvailable(20);
-
-            Assertions.assertTrue(RuleApplier.lastRemainingCell(grid));
-            Assertions.assertEquals(4, grid.getNumber(0));
+        @DisplayName("Empty grid with all notes: nothing is placed")
+        void lastRemainingCell_emptyGrid() {
+            grid = annotatedEmptyGrid();
+            Assertions.assertFalse(RuleApplier.lastRemainingCell(grid));
         }
 
         @Test
-        @DisplayName("The cell unassigned is at the edge of the block except corners")
-        void lastRemainingCell_atEdge() {
-            grid.removeNumber(9);
-            grid.removeNumber(10);
-            grid.removeNumber(18);
-            grid.removeNumber(19);
-            grid.removeNumber(20);
-            grid.backCellAvailable(9);
-            grid.backCellAvailable(10);
-            grid.backCellAvailable(18);
-            grid.backCellAvailable(19);
-            grid.backCellAvailable(20);
+        @DisplayName("The value is only noted in one cell of the row, even if that cell has other notes")
+        void lastRemainingCell_hiddenInRow() {
+            grid = annotatedEmptyGrid();
+            for (int col = 0; col < 9; col++) {
+                if (col != 3) grid.removeNote(pos(0, col), 5);
+            }
+            Bet bet = new Bet();
 
-            Assertions.assertTrue(RuleApplier.lastRemainingCell(grid));
-            Assertions.assertEquals(8, grid.getNumber(9));
+            Assertions.assertTrue(RuleApplier.lastRemainingCell(grid, bet));
+            Assertions.assertEquals(5, grid.getNumber(pos(0, 3)));
+            Assertions.assertEquals(pos(0, 3), bet.getPos());
+            Assertions.assertEquals(5, bet.getCurrent());
         }
 
         @Test
-        @DisplayName("The cell unassigned is at the middle of the block")
-        void lastRemainingCell_atMiddle() {
-            grid.removeNumber(10);
-            grid.removeNumber(11);
-            grid.removeNumber(18);
-            grid.removeNumber(19);
-            grid.backCellAvailable(10);
-            grid.backCellAvailable(11);
-            grid.backCellAvailable(18);
-            grid.backCellAvailable(19);
+        @DisplayName("Solved grid with a 2x2 hole: the missing value of the first row is placed")
+        void lastRemainingCell_solvedGridHole() {
+            clearAndAnnotate(pos(0, 0), pos(0, 1), pos(1, 0), pos(1, 1));
 
             Assertions.assertTrue(RuleApplier.lastRemainingCell(grid));
-            Assertions.assertEquals(1, grid.getNumber(10));
+            Assertions.assertEquals(4, grid.getNumber(pos(0, 0)));
         }
     }
 
     @Nested
-    @DisplayName("lastPossibleCell: 2 situations possible incorrect/correct domain value the cell belongs")
+    @DisplayName("lastPossibleCell: an empty cell with a single note")
     class LastPossibleCell {
         @Test
-        @DisplayName("Intersection of row, column and block domain value returns more than 1 value")
-        void lastPossibleCell_tooMuchValuesPossible() {
-            grid.removeNumber(22);
-            grid.removeNumber(23);
-            grid.removeNumber(67);
-            grid.backCellAvailable(22);
-            grid.backCellAvailable(23);
-            grid.backCellAvailable(67);
-
+        @DisplayName("Every empty cell has several notes: nothing is placed")
+        void lastPossibleCell_tooManyNotes() {
+            grid = annotatedEmptyGrid();
             Assertions.assertFalse(RuleApplier.lastPossibleCell(grid));
         }
 
         @Test
-        @DisplayName("Intersection of row, column and block domain value returns only 1 value")
-        void lastPossibleCell_1valuePossible() {
-            grid.removeNumber(22);
-            grid.removeNumber(25);
-            grid.removeNumber(26);
-            grid.removeNumber(67);
-            grid.removeNumber(76);
-            grid.backCellAvailable(22);
-            grid.backCellAvailable(25);
-            grid.backCellAvailable(26);
-            grid.backCellAvailable(67);
-            grid.backCellAvailable(76);
+        @DisplayName("A cell with a single note left gets that value")
+        void lastPossibleCell_singleNote() {
+            grid = annotatedEmptyGrid();
+            for (int note = 1; note <= 9; note++) {
+                if (note != 7) grid.removeNote(pos(4, 4), note);
+            }
 
             Assertions.assertTrue(RuleApplier.lastPossibleCell(grid));
-            Assertions.assertEquals(9, grid.getNumber(22));
+            Assertions.assertEquals(7, grid.getNumber(pos(4, 4)));
+        }
+
+        @Test
+        @DisplayName("Uses the notes, not the grid: a value removed from the notes is not placed")
+        void lastPossibleCell_usesNotes() {
+            clearAndAnnotate(pos(2, 4));
+            grid.removeNote(pos(2, 4), 9);
+
+            Assertions.assertFalse(RuleApplier.lastPossibleCell(grid));
+            Assertions.assertEquals(0, grid.getNumber(pos(2, 4)));
+        }
+    }
+
+    @Nested
+    @DisplayName("BasicRules")
+    class BasicRulesWrapper {
+        @Test
+        @DisplayName("Applies the first basic rule that can place a value")
+        void basicRules_placesAValue() {
+            grid = annotatedEmptyGrid();
+            for (int col = 0; col < 9; col++) {
+                if (col != 3) grid.removeNote(pos(0, col), 5);
+            }
+
+            Assertions.assertTrue(RuleApplier.BasicRules(grid));
+            Assertions.assertEquals(5, grid.getNumber(pos(0, 3)));
+        }
+
+        @Test
+        @DisplayName("Returns false when no basic rule applies")
+        void basicRules_nothingToDo() {
+            grid = annotatedEmptyGrid();
+            Assertions.assertFalse(RuleApplier.BasicRules(grid));
         }
     }
 }

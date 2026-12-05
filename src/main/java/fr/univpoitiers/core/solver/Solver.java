@@ -2,9 +2,9 @@ package fr.univpoitiers.core.solver;
 
 import fr.univpoitiers.core.grid.Grid;
 import fr.univpoitiers.core.rules.RuleApplier;
+import fr.univpoitiers.utils.Pair;
 
-import java.util.ArrayList;
-import java.util.NoSuchElementException;
+import java.util.*;
 
 /**
  * Solves a Sudoku grid by repeatedly applying the deduction rules of {@link RuleApplier},
@@ -12,16 +12,15 @@ import java.util.NoSuchElementException;
  */
 public class Solver implements RuleApplier {
 
-	private ExecutionStack executionStack;
+    private final Random random = new Random();
+
+	private final ExecutionStack executionStack;
 	private Grid solvedGrid;
 
 	/**
 	 * Creates a solver for a grid whose solution is already known.
-	 *
-	 * @param solvedGrid the reference solution of the grid
 	 */
-	public Solver(Grid solvedGrid) {
-		this.solvedGrid = solvedGrid;
+	public Solver() {
 		executionStack = new ExecutionStack();
 	}
 
@@ -41,84 +40,124 @@ public class Solver implements RuleApplier {
 	 */
 	public boolean solve(Grid grid, int[] rules) {
 		int ruleApplierIndex = 0;
-		boolean hasNextValue;
+		boolean hasNextValue = rules.length > 0;
 		try {
 			grid.nextAvailableCell(); // Throws NoSuchElementException if there's
-			hasNextValue = true;
-		} catch (Exception e) {
+			RuleApplier.annotate(grid);
+		} catch (NoSuchElementException e) {
 			hasNextValue = false;
 		}
-		annotate(grid);
+
 		while (ruleApplierIndex < rules.length && hasNextValue) {
 			Grid clonedGridToStack = new Grid(grid);
-			switch (ruleApplierIndex) {
+			Bet bet = new Bet();
+			switch (rules[ruleApplierIndex]) {
 				case 0:
-					if (!RuleApplier.BasicRules(grid)) {
+					if (RuleApplier.lastFreeCell(grid)) {
+						executionStack.stack(clonedGridToStack, bet);
+						ruleApplierIndex = 0;
+					} else {
 						ruleApplierIndex++;
-					} else executionStack.stack(clonedGridToStack, ruleApplierIndex);
+					}
 					break;
 				case 1:
-					if (RuleApplier.KObvious(grid)) {
-						executionStack.stack(clonedGridToStack, ruleApplierIndex);
+					if (RuleApplier.lastRemainingCell(grid)) {
+						executionStack.stack(clonedGridToStack, bet);
 						ruleApplierIndex = 0;
+					} else {
+						ruleApplierIndex++;
 					}
 					break;
 				case 2:
-					if (RuleApplier.KHidden(grid)) {
-						executionStack.stack(clonedGridToStack, ruleApplierIndex);
+					if (RuleApplier.lastPossibleCell(grid)) {
+						executionStack.stack(grid, bet);
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
 					}
 					break;
 				case 3:
-					if (RuleApplier.PointingPair(grid)) {
-						executionStack.stack(clonedGridToStack, ruleApplierIndex);
+					if (RuleApplier.BasicRules(grid)) {
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
 					}
 					break;
 				case 4:
-					if (RuleApplier.PointingTriple(grid)) {
-						executionStack.stack(clonedGridToStack, ruleApplierIndex);
+					if (RuleApplier.KObvious(grid)) {
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
 					}
 					break;
 				case 5:
-					if (RuleApplier.Swordfish(grid)) {
-						executionStack.stack(clonedGridToStack, ruleApplierIndex);
+					if (RuleApplier.KHidden(grid)) {
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
 					}
 					break;
 				case 6:
-					if (RuleApplier.XWing(grid)) {
-						executionStack.stack(clonedGridToStack, ruleApplierIndex);
+					if (RuleApplier.PointingPair(grid)) {
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
 					}
 					break;
 				case 7:
-					if (RuleApplier.YWing(grid)) {
-						executionStack.stack(clonedGridToStack, ruleApplierIndex);
+					if (RuleApplier.PointingTriple(grid)) {
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
 					}
 					break;
 				case 8:
-					if (RuleApplier.FirstNaive(grid)) {
-						executionStack.stack(clonedGridToStack, ruleApplierIndex);
+					if (RuleApplier.Swordfish(grid)) {
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
 					}
 					break;
+				case 9:
+					if (RuleApplier.XWing(grid)) {
+						ruleApplierIndex = 0;
+					} else {
+						ruleApplierIndex++;
+					}
+					break;
+				case 10:
+					if (RuleApplier.YWing(grid)) {
+						ruleApplierIndex = 0;
+					} else {
+						ruleApplierIndex++;
+					}
+					break;
+				case 11:
+					if (RuleApplier.FirstNaive(grid)) {
+						executionStack.stack(grid, bet);
+						ruleApplierIndex = 0;
+					} else {
+						ruleApplierIndex++;
+					}
+					break;
+			}
+			if (ruleApplierIndex == rules.length) {
+				Pair<Grid, Bet> backState = executionStack.pop();
+				// Unstack until we had to choose between 2 values
+				while (!executionStack.isEmpty() && backState.getItem2().getNextChoices().isEmpty()) {
+					backState = executionStack.pop();
+					if (executionStack.isEmpty() && backState.getItem2().getNextChoices().isEmpty()) return false;
+				}
+				Bet betItem2 = backState.getItem2();
+				// Remove the next choice to put it at the same position
+				betItem2.setCurrent(backState.getItem2().getNextChoices().removeFirst());
+				clonedGridToStack = new Grid(backState.getItem1());
+				// Stack again with new bet state
+				executionStack.stack(clonedGridToStack, betItem2);
+				// Then update the current grid & back in solving
+				backState.getItem1().addNumber(betItem2.getPos(), betItem2.getCurrent());
+				grid = backState.getItem1();
+				ruleApplierIndex = 0;
 			}
 			try {
 				grid.nextAvailableCell(); // Throws NoSuchElementException if there's no more cells available
@@ -130,95 +169,93 @@ public class Solver implements RuleApplier {
 	}
 
 	/**
-	 * Removes from the candidates the values already placed in the block of the given cell.
-	 *
-	 * @param grid the grid being annotated
-	 * @param currentPos the 1D position of the cell
-	 * @param notesToAdd the candidate values to restrict, modified in place
-	 */
-	private void restrictFromBlock(Grid grid, int currentPos, ArrayList<Integer> notesToAdd) {
-		int value;
-		int startIndex = grid.getBlockIndex(currentPos);
-		for (int i = startIndex; i <= startIndex + 9 * 2; i++) {
-			for (int j = i; j < i + 3; j++) {
-				value = grid.getNumber(j);
-				if (value != 0 && notesToAdd.contains(value)) {
-					notesToAdd.remove(value);
-				}
-			}
-		}
-	}
-
-	/**
-	 * Removes from the candidates the values already placed in the row of the given cell.
-	 *
-	 * @param grid the grid being annotated
-	 * @param currentPos the 1D position of the cell
-	 * @param notesToAdd the candidate values to restrict, modified in place
-	 */
-	private void restrictFromLine(Grid grid, int currentPos, ArrayList<Integer> notesToAdd) {
-		int value;
-		int startIndex = grid.getStartRowIndex(currentPos);
-		for (int i = startIndex; i < startIndex + 9; i++) {
-			value = grid.getNumber(i);
-			if (value != 0 && notesToAdd.contains(value)) {
-				notesToAdd.remove(value);
-			}
-		}
-	}
-
-	/**
-	 * Removes from the candidates the values already placed in the column of the given cell.
-	 *
-	 * @param grid the grid being annotated
-	 * @param currentPos the 1D position of the cell
-	 * @param notesToAdd the candidate values to restrict, modified in place
-	 */
-	private void restrictFromColumn(Grid grid, int currentPos, ArrayList<Integer> notesToAdd) {
-		int value;
-		int startIndex = grid.getColumnIndex(currentPos);
-		for (int i = startIndex; i <= startIndex * 9; i += 9) {
-			value = grid.getNumber(i);
-			if (value != 0 && notesToAdd.contains(value)) {
-				notesToAdd.remove(value);
-			}
-		}
-	}
-
-	/**
-	 * Fills the candidate notes of the cells with the values not yet used in their block,
-	 * row and column, then records the annotated grid in the execution stack (rule -1).
-	 *
-	 * @param grid the grid to annotate, modified in place
-	 */
-	public void annotate(Grid grid) {
-		ArrayList<Integer> notesToAdd = new ArrayList<>();
-
-		for (int pos = 0; pos < grid.getWidth(); pos++) {
-			RuleApplier.fillValues(notesToAdd, grid.getWidth());
-			restrictFromBlock(grid, pos, notesToAdd);
-			restrictFromLine(grid, pos, notesToAdd);
-			restrictFromColumn(grid, pos, notesToAdd);
-			// restrictFromDiagonal(grid, pos, notesToAdd); TODO: NOT NOW
-
-			for (Integer note : notesToAdd) {
-				grid.setNote(pos, note);
-			}
-			notesToAdd.clear();
-		}
-		executionStack.stack(grid, -1);
-	}
-
-	/**
 	 * Checks the values entered in the grid against the solution. Not implemented yet.
 	 *
 	 * @param grid the grid to check
 	 * @return the positions of the wrong entries; currently always {@code null}
 	 */
-	public int[] checkEntries(Grid grid) {
-		// TODO - implement Solver.checkEntries
-		return null;
-	}
+    public List<Integer> checkEntries(Grid grid, int[] rules) {
+        int totalCells = grid.getWidth() * grid.getHeight();
+        List<Integer> invalidPositions = new ArrayList<>();
+
+        for (int pos = 0; pos < totalCells; pos++) {
+            int val = grid.getNumber(pos);
+            if (!grid.isLocked(pos) && val != 0 && !grid.checkValidValues(pos, val)) {
+                invalidPositions.add(pos);
+            }
+        }
+
+        if (!invalidPositions.isEmpty()) {
+            return invalidPositions;
+        }
+
+        boolean needsResolve = (solvedGrid == null);
+        if (!needsResolve) {
+            for (int pos = 0; pos < totalCells; pos++) {
+                int val = grid.getNumber(pos);
+                if (val != 0 && val != solvedGrid.getNumber(pos)) {
+                    needsResolve = true; // Le joueur s'est écarté de la solution connue
+                    break;
+                }
+            }
+        }
+
+        if (needsResolve) {
+            Grid copy = new Grid(grid);
+            if (solve(copy, rules)) {
+                setSolvedGrid(copy);
+                return new ArrayList<>(); // Grille valide
+            }
+
+            copy = new Grid(grid); // Copie propre pour le backtracking
+            if (backtrack_grid(copy,0)) {
+                setSolvedGrid(copy);
+                return new ArrayList<>(); // Grille valide (autre solution trouvée)
+            }
+
+            // Aucune solution n'existe : on renvoie les cases posées par le joueur qui posent problème
+            for (int pos = 0; pos < totalCells; pos++) {
+                int val = grid.getNumber(pos);
+                if (!grid.isLocked(pos) && val != 0 && (solvedGrid == null || val != solvedGrid.getNumber(pos))) {
+                    invalidPositions.add(pos);
+                }
+            }
+        }
+
+        return invalidPositions;
+    }
+
+    public boolean backtrack_grid(Grid grid, int pos) {
+        int totalCells = grid.getWidth() * grid.getHeight();
+
+        if (pos == totalCells) {
+            return true;
+        }
+
+        if (grid.getNumber(pos) != 0) {
+            return backtrack_grid(grid, pos + 1);
+        }
+
+        int width = grid.getWidth();
+        List<Integer> candidates = new ArrayList<>(width);
+        for (int i = 1; i <= width; i++) {
+            candidates.add(i);
+        }
+        Collections.shuffle(candidates);
+
+        for (int val : candidates) {
+            if (grid.checkValidValues(pos, val)) {
+                grid.addNumber(pos, val);
+
+                if (backtrack_grid(grid, pos + 1)) {
+                    return true;
+                }
+
+                grid.removeNumber(pos);
+            }
+        }
+        return false;
+    }
 
 	/**
 	 * Generates a new puzzle in the given grid. Not implemented yet.
@@ -226,9 +263,11 @@ public class Solver implements RuleApplier {
 	 * @param grid the grid to fill
 	 * @throws UnsupportedOperationException always, until the method is implemented
 	 */
-	public void generate(Grid grid) {
-		// TODO - implement Solver.generate
-		throw new UnsupportedOperationException("generate n'est pas encore implémenté.");
+	public void generate(Grid grid,int countNumberLasting) {
+        backtrack_grid(grid,0);
+        setSolvedGrid(new Grid(grid));
+        reduce(grid, countNumberLasting);
+        grid.lockFilledCells();
 	}
 
 	/**
@@ -238,9 +277,19 @@ public class Solver implements RuleApplier {
 	 * @param countNumberLasting the number of values to keep
 	 * @throws UnsupportedOperationException always, until the method is implemented
 	 */
-	private void reduce(Grid grid, int countNumberLasting) {
-		// TODO - implement Solver.reduce
-		throw new UnsupportedOperationException("reduce n'est pas encore implémenté.");
-	}
+    private void reduce(Grid grid, int countNumberLasting) {
+        int totalCells = grid.getWidth() * grid.getHeight();
+
+        if (countNumberLasting < 0 ||  countNumberLasting > totalCells) {
+            throw new IllegalArgumentException("reduce error : countNumberLasting is out of bounds.");
+        }
+
+        while (totalCells - grid.getAvailableCells().size() > countNumberLasting) {
+            int pos = random.nextInt(totalCells);
+            if (grid.getNumber(pos) != 0) {
+                grid.removeNumber(pos);
+            }
+        }
+    }
 
 }

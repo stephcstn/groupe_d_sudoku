@@ -2,6 +2,7 @@ package fr.univpoitiers.core.grid;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 /**
  * Represents the Sudoku game board, handling cells, board dimensions,
@@ -69,7 +70,7 @@ public class Grid {
      * @return cell index at the start of the row
      */
     public int getStartRowIndex(int pos) {
-        return (pos / this.WIDTH) * 9;
+        return (pos / this.WIDTH) * this.WIDTH;
     }
 
     /**
@@ -80,7 +81,7 @@ public class Grid {
     public ArrayList<Integer> getNotes(int pos) {
         ArrayList<Integer> res = new ArrayList<>();
         if (0 <= pos && pos < this.cells.length) {
-            for (int i = 0; i < WIDTH; i++) {
+            for (int i = 1; i <= WIDTH; i++) {
                 if (this.cells[pos].getNote(i) == 1) {
                     res.add(i);
                 }
@@ -147,6 +148,18 @@ public class Grid {
         return checkBlock(pos, value) && checkColumn(pos, value) && checkRow(pos, value);
     }
 
+    public boolean checkValidValues() {
+        int totalCells = getWidth() * getHeight();
+
+        for (int pos = 0; pos < totalCells; pos++) {
+            int val = getNumber(pos);
+            if (val != 0 && !checkValidValues(pos, val)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
 
     /**
      * Places a value in the cell at the given position and updates the list of available cells.
@@ -158,6 +171,10 @@ public class Grid {
     public boolean addNumber(int pos, int value) {
         this.cells[pos].setValue(value);
         this.availableCells.remove(Integer.valueOf(pos));
+        this.clearNotes(pos);
+        this.blockUpdate(pos, value);
+        this.lineUpdate(getRowIndex(pos), value);
+        this.columnUpdate(getColumnIndex(pos), value);
         return true;
     }
 
@@ -232,7 +249,7 @@ public class Grid {
      * Removes a specific candidate note (pencil mark) for the cell at the given position.
      *
      * @param pos the 1D position index of the target cell
-     * @param note the zero-based index of the candidate note to remove (ranging from 0 to max values - 1)
+     * @param note the candidate note value to remove (ranging from 1 to max values)
      */
     public void removeNote(int pos, int note) {
         this.cells[pos].removeNote(note);
@@ -242,7 +259,7 @@ public class Grid {
      * Enables a specific candidate note (pencil mark) for the cell at the given position.
      *
      * @param pos the 1D position index of the target cell
-     * @param note the zero-based index of the candidate note to set (ranging from 0 to max values - 1)
+     * @param note the candidate note value to set (ranging from 1 to max values)
      */
 	public void setNote(int pos, int note) {
 		this.cells[pos].setNote(note);
@@ -379,7 +396,7 @@ public class Grid {
                 return false;
             }
             int max = Math.max(this.WIDTH, this.HEIGHT);
-            for (int j = 0; j < max; j++) {
+            for (int j = 1; j <= max; j++) {
                 if (this.cells[i].getNote(j) != otherGrid.cells[i].getNote(j)) {
                     return false;
                 }
@@ -526,62 +543,13 @@ public class Grid {
      */
     public void clearNotes(int pos) {
         int max = Math.max(this.WIDTH, this.HEIGHT);
-        for (int i = 0; i < max; i++) {
+        for (int i = 1; i <= max; i++) {
             this.cells[pos].removeNote(i);
         }
     }
 
-    /**
-     * Prints the current state of the grid to the standard output
-     * ('.' for an empty cell), followed by the notes of each cell that has some.
-     */
-    public void printGrid() {
-        int max = Math.max(this.WIDTH, this.HEIGHT);
-        int digits = String.valueOf(max).length();
-        StringBuilder notes = new StringBuilder();
-
-        StringBuilder blockLine = new StringBuilder();
-        for (int x = 0; x < this.WIDTH; x++) {
-            if (x > 0 && x % this.BLOCK_WIDTH == 0) {
-                blockLine.append("+-");
-            }
-            blockLine.append("-".repeat(digits + 1));
-        }
-        String frame = "=".repeat(blockLine.length());
-
-        System.out.printf("%n%s%n", frame);
-        System.out.printf("ÉTAT DE LA GRILLE%n");
-        System.out.printf("%s%n", frame);
-
-        for (int y = 0; y < this.HEIGHT; y++) {
-            if (y > 0 && y % this.BLOCK_HEIGHT == 0) {
-                System.out.printf("%s%n", blockLine);
-            }
-            for (int x = 0; x < this.WIDTH; x++) {
-                if (x > 0 && x % this.BLOCK_WIDTH == 0) {
-                    System.out.printf("| ");
-                }
-                int pos = cellToIndex(x, y);
-                int value = this.cells[pos].getValue();
-                System.out.printf("%" + digits + "s ", value == 0 ? "." : String.valueOf(value));
-
-                ArrayList<Integer> cellNotes = new ArrayList<>();
-                for (int i = 0; i < max; i++) {
-                    if (isCellContaining(pos, i)) {
-                        cellNotes.add(i + 1);
-                    }
-                }
-                if (!cellNotes.isEmpty()) {
-                    notes.append(String.format("  (%d, %d) : %s%n", x, y, cellNotes));
-                }
-            }
-            System.out.printf("%n");
-        }
-        if (notes.length() > 0) {
-            System.out.printf("%s%n", blockLine);
-            System.out.printf("Notes :%n%s", notes);
-        }
-        System.out.printf("%s%n%n", frame);
+    public List<Integer> getAvailableCells() {
+        return this.availableCells;
     }
 
 }
