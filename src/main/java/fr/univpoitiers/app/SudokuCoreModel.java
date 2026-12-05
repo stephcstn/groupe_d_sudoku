@@ -24,7 +24,7 @@ public class SudokuCoreModel {
     public void generateGrid(int cluesCount) {
         Grid grid = requireGrid();
         if (solver == null) {
-            solver = new Solver(null);
+            solver = new Solver();
         }
         grid.resetGrid();
         solver.generate(grid, cluesCount);
@@ -60,8 +60,7 @@ public class SudokuCoreModel {
             return true;
         }
 
-        boolean accepted = grid.addNumber(pos, value);
-        return accepted;
+        return grid.addNumber(pos, value);
     }
 
     /**
@@ -199,7 +198,7 @@ public class SudokuCoreModel {
      */
     public boolean getNote(int noteValue, int x, int y) {
         Grid grid = requireGrid();
-        return grid.isCellContaining(grid.cellToIndex(x, y), noteValue - 1);
+        return grid.isCellContaining(grid.cellToIndex(x, y), noteValue);
     }
 
     /**
@@ -209,6 +208,7 @@ public class SudokuCoreModel {
      * @param x         column of the cell, starting at 0
      * @param y         row of the cell, starting at 0
      */
+
     public void toggleNote(int noteValue, int x, int y) {
         Grid grid = requireGrid();
         int pos = grid.cellToIndex(x, y);

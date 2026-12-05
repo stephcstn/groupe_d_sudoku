@@ -4,8 +4,7 @@ import fr.univpoitiers.core.grid.Grid;
 import fr.univpoitiers.core.rules.RuleApplier;
 import fr.univpoitiers.utils.Pair;
 
-import java.util.ArrayList;
-import java.util.NoSuchElementException;
+import java.util.*;
 
 /**
  * Solves a Sudoku grid by repeatedly applying the deduction rules of {@link RuleApplier},
@@ -13,9 +12,9 @@ import java.util.NoSuchElementException;
  */
 public class Solver implements RuleApplier {
 
-    private Random random = new Random();
+    private final Random random = new Random();
 
-	private ExecutionStack executionStack;
+	private final ExecutionStack executionStack;
 	private Grid solvedGrid;
 
 	/**
@@ -54,7 +53,7 @@ public class Solver implements RuleApplier {
 			Bet bet = new Bet();
 			switch (rules[ruleApplierIndex]) {
 				case 0:
-					if (RuleApplier.lastFreeCell(grid, bet)) {
+					if (RuleApplier.lastFreeCell(grid)) {
 						executionStack.stack(clonedGridToStack, bet);
 						ruleApplierIndex = 0;
 					} else {
@@ -62,7 +61,7 @@ public class Solver implements RuleApplier {
 					}
 					break;
 				case 1:
-					if (RuleApplier.lastRemainingCell(grid, bet)) {
+					if (RuleApplier.lastRemainingCell(grid)) {
 						executionStack.stack(clonedGridToStack, bet);
 						ruleApplierIndex = 0;
 					} else {
@@ -70,7 +69,7 @@ public class Solver implements RuleApplier {
 					}
 					break;
 				case 2:
-					if (RuleApplier.lastPossibleCell(grid, bet)) {
+					if (RuleApplier.lastPossibleCell(grid)) {
 						executionStack.stack(grid, bet);
 						ruleApplierIndex = 0;
 					} else {
@@ -78,7 +77,7 @@ public class Solver implements RuleApplier {
 					}
 					break;
 				case 3:
-					if (RuleApplier.BasicRules(grid, bet)) {
+					if (RuleApplier.BasicRules(grid)) {
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
@@ -134,7 +133,7 @@ public class Solver implements RuleApplier {
 					}
 					break;
 				case 11:
-					if (RuleApplier.FirstNaive(grid, bet)) {
+					if (RuleApplier.FirstNaive(grid)) {
 						executionStack.stack(grid, bet);
 						ruleApplierIndex = 0;
 					} else {
