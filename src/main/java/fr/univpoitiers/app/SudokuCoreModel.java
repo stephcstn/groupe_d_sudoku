@@ -21,9 +21,14 @@ public class SudokuCoreModel {
      *
      * @throws UnsupportedOperationException always, until the generator is available
      */
-    public void generateGrid() {
-        // TODO : Dépendra de l'implémentation de Solver / Generator
-        throw new UnsupportedOperationException();
+    public void generateGrid(int cluesCount) {
+        Grid grid = requireGrid();
+        if (solver == null) {
+            solver = new Solver();
+        }
+        grid.resetGrid();
+        solver.generate(grid, cluesCount);
+        gridLocked = true;
     }
 
     /**
@@ -35,7 +40,6 @@ public class SudokuCoreModel {
     public void createGrid(int width, int height) {
         currentGrid = new Grid(width, height);
         gridLocked = false;
-        currentGrid.printGrid();
     }
 
     /**
@@ -53,19 +57,10 @@ public class SudokuCoreModel {
 
         if (value == 0) {
             grid.removeNumber(pos);
-            grid.printGrid();
             return true;
         }
 
-        // addNumber clears the notes of the cell (needed by the solver),
-        // but the player keeps their own notes when entering a value.
-        List<Integer> playerNotes = grid.getNotes(pos);
-        boolean accepted = grid.addNumber(pos, value);
-        for (int note : playerNotes) {
-            grid.setNote(pos, note);
-        }
-        grid.printGrid();
-        return accepted;
+        return grid.addNumber(pos, value);
     }
 
     /**
@@ -80,7 +75,6 @@ public class SudokuCoreModel {
 
         for (int pos = 0; pos < totalCells; pos++) {
             int val = grid.getNumber(pos);
-            // checkValidValues vérifie la cohérence ligne, colonne, bloc
             if (val != 0 && !grid.checkValidValues(pos, val)) {
                 invalidPositions.add(pos);
             }
@@ -105,7 +99,6 @@ public class SudokuCoreModel {
     public void resetGrid() {
         requireGrid().resetGrid();
         gridLocked = false;
-        currentGrid.printGrid();
     }
 
     /**
@@ -127,7 +120,6 @@ public class SudokuCoreModel {
     public void lockFilledCells() {
         requireGrid().lockFilledCells();
         gridLocked = true;
-        currentGrid.printGrid();
     }
 
     /**
@@ -136,7 +128,6 @@ public class SudokuCoreModel {
     public void unlockGrid() {
         requireGrid().unlockGrid();
         gridLocked = false;
-        currentGrid.printGrid();
     }
 
     /**
@@ -153,7 +144,6 @@ public class SudokuCoreModel {
      */
     public void clearGrid() {
         requireGrid().clearEntries();
-        currentGrid.printGrid();
     }
 
     // -------------------------------------------------------------------------
@@ -218,6 +208,7 @@ public class SudokuCoreModel {
      * @param x         column of the cell, starting at 0
      * @param y         row of the cell, starting at 0
      */
+
     public void toggleNote(int noteValue, int x, int y) {
         Grid grid = requireGrid();
         int pos = grid.cellToIndex(x, y);
@@ -226,7 +217,6 @@ public class SudokuCoreModel {
         } else {
             grid.setNote(pos, noteValue);
         }
-        grid.printGrid();
     }
 
     /**
@@ -238,7 +228,6 @@ public class SudokuCoreModel {
     public void clearCellNotes(int x, int y) {
         Grid grid = requireGrid();
         grid.clearNotes(grid.cellToIndex(x, y));
-        grid.printGrid();
     }
 
     public int[] getRowAndColumn(int pos) {

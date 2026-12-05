@@ -350,4 +350,20 @@ public class SudokuAppController {
             errorLabel.setText(invalidPositions.length + " erreur(s) détectée(s).");
         }
     }
+
+    @FXML
+    private void onGenerateClick() {
+        coreModel.generateGrid(30);
+        gridView.clearErrors();
+        errorLabel.setText("");
+        refreshAllCells();
+        updateLockDisplay();
+    }
+
+    @FXML
+    private void clearGrid() {
+        coreModel.clearGrid();
+        refreshAllCells();
+        updateLockDisplay();
+    }
 }

@@ -112,6 +112,8 @@
           <bottom>
              <HBox alignment="CENTER_RIGHT" BorderPane.alignment="CENTER_RIGHT">
                 <children>
+                  <Button fx:id="clearGrid" mnemonicParsing="false" onAction="#clearGrid" text="CLEAR ENTRIES" />
+                  <Button fx:id="generateButton" mnemonicParsing="false" onAction="#onGenerateClick" text="GENERATE" />
                    <Button fx:id="lockGridButton" mnemonicParsing="false" onAction="#toggleGridLock" text="UNLOCK" />
                 </children>
                 <padding>

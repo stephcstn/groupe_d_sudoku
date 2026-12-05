@@ -1,11 +1,15 @@
 package fr.univpoitiers.core.solver;
 
 import fr.univpoitiers.core.grid.Grid;
-import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import static org.junit.jupiter.api.Assertions.*;
 
 public class SolverTest {
-    private Grid grid;
+    private Grid solvedSampleGrid;
     private Solver solver;
+    private int[] allRules; // À adapter selon le nom exact de ton interface/classe de règle
 
     private void populateGrid(Grid targetGrid, int[] values) {
         for (int i = 0; i < values.length; i++) {
@@ -17,8 +21,9 @@ public class SolverTest {
 
     @BeforeEach
     void setUp() {
-        grid = new Grid(9, 9);
+        solvedSampleGrid = new Grid(9, 9);
         solver = new Solver();
+        allRules = new int[]{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
 
         int[] initialGrid = {
                 4, 9, 6, 8, 3, 2, 5, 1, 7,
@@ -31,6 +36,109 @@ public class SolverTest {
                 3, 2, 7, 9, 1, 5, 6, 4, 8,
                 1, 8, 9, 3, 6, 4, 2, 7, 5,
         };
-        populateGrid(grid, initialGrid);
+        populateGrid(solvedSampleGrid, initialGrid);
+    }
+
+    /*@Test
+    void solve() {
+        Grid partialGrid = new Grid(solvedSampleGrid);
+        partialGrid.removeNumber(0);  // était 4
+        partialGrid.removeNumber(10); // était 1
+        partialGrid.removeNumber(80); // était 5
+
+        assertTrue(solver.solve(partialGrid, allRules), "La grille devrait être résolue par les règles.");
+        assertTrue(partialGrid.getAvailableCells().isEmpty(), "Il ne devrait plus rester de cases vides.");
+        assertEquals(4, partialGrid.getNumber(0));
+        assertEquals(1, partialGrid.getNumber(10));
+        assertEquals(5, partialGrid.getNumber(80));
+    }
+
+    @Test
+    void checkEntries() {
+        Grid validPlayGrid = new Grid(solvedSampleGrid);
+        validPlayGrid.removeNumber(0);
+        validPlayGrid.removeNumber(1);
+        validPlayGrid.lockFilledCells();
+
+        Solver solverWithRef = new Solver();
+        validPlayGrid.addNumber(0, 4);
+        assertTrue(solverWithRef.checkEntries(validPlayGrid, allRules).isEmpty());
+
+        Grid duplicateGrid = new Grid(solvedSampleGrid);
+        duplicateGrid.removeNumber(0);
+        duplicateGrid.lockFilledCells();
+        duplicateGrid.addNumber(0, 9);
+
+        List<Integer> errors = solverWithRef.checkEntries(duplicateGrid, allRules);
+        assertEquals(1, errors.size());
+        assertTrue(errors.contains(0));
+
+        Grid emptyGrid = new Grid(9, 9);
+        assertTrue(solver.checkEntries(emptyGrid, allRules).isEmpty());
+    }
+
+    @Test
+    void checkEntries_deadEnd() {
+        Grid grid = new Grid(9, 9);
+        int[] almostFullFirstRow = {
+                0, 2, 3, 4, 5, 6, 7, 8, 9,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0
+        };
+        populateGrid(grid, almostFullFirstRow);
+        grid.lockFilledCells();
+
+        grid.addNumber(9, 1);
+
+        List<Integer> errors = solver.checkEntries(grid, allRules);
+        assertFalse(errors.isEmpty(), "L'impasse devrait être détectée.");
+        assertTrue(errors.contains(9));
+    }*/
+
+    @Test
+    void backtrack_grid() {
+        Grid emptyGrid = new Grid(9, 9);
+        assertTrue(solver.backtrack_grid(emptyGrid, 0), "Le backtracking doit remplir une grille vide.");
+        assertTrue(emptyGrid.getAvailableCells().isEmpty(), "Toutes les cases doivent être remplies.");
+
+        for (int pos = 0; pos < 81; pos++) {
+            int val = emptyGrid.getNumber(pos);
+            assertTrue(val >= 1 && val <= 9);
+            emptyGrid.removeNumber(pos);
+            assertTrue(emptyGrid.checkValidValues(pos, val), "Valeur invalide à la position " + pos);
+            emptyGrid.addNumber(pos, val);
+        }
+    }
+
+    @Test
+    void generate() {
+        Grid generatedGrid = new Grid(9, 9);
+        int cluesCount = 30;
+
+        solver.generate(generatedGrid, cluesCount);
+
+        int filledCount = 81 - generatedGrid.getAvailableCells().size();
+        assertEquals(cluesCount, filledCount, "La grille doit contenir exactement " + cluesCount + " indices.");
+
+        for (int pos = 0; pos < 81; pos++) {
+            int val = generatedGrid.getNumber(pos);
+            if (val != 0) {
+                assertTrue(generatedGrid.isLocked(pos), "La case pré-remplie " + pos + " doit être verrouillée.");
+                generatedGrid.removeNumber(pos);
+                assertTrue(generatedGrid.checkValidValues(pos, val));
+                generatedGrid.addNumber(pos, val);
+            } else {
+                assertFalse(generatedGrid.isLocked(pos), "La case vide " + pos + " ne doit pas être verrouillée.");
+            }
+        }
+
+        assertThrows(IllegalArgumentException.class, () -> solver.generate(new Grid(9, 9), -1));
+        assertThrows(IllegalArgumentException.class, () -> solver.generate(new Grid(9, 9), 82));
     }
 }
