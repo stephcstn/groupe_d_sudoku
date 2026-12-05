@@ -5,6 +5,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.NoSuchElementException;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class GridTest {
@@ -334,15 +336,16 @@ class GridTest {
         @Test
         @DisplayName("lockFilledCells verrouille uniquement les cases remplies et unlockGrid déverrouille tout")
         void testLockAndUnlockGrid() {
-            grid9x9.addNumber(0, 4);
-            grid9x9.lockFilledCells();
+            Grid emptyGrid = new Grid(9, 9);
+            emptyGrid.addNumber(0, 4);
+            emptyGrid.lockFilledCells();
 
-            assertTrue(grid9x9.isLocked(0), "La case remplie doit être verrouillée");
-            assertFalse(grid9x9.isLocked(1), "La case vide doit rester déverrouillée");
+            assertTrue(emptyGrid.isLocked(0), "La case remplie doit être verrouillée");
+            assertFalse(emptyGrid.isLocked(1), "La case vide doit rester déverrouillée");
 
-            grid9x9.unlockGrid();
-            assertFalse(grid9x9.isLocked(0), "unlockGrid doit déverrouiller la case 0");
-            assertFalse(grid9x9.isLocked(1));
+            emptyGrid.unlockGrid();
+            assertFalse(emptyGrid.isLocked(0), "unlockGrid doit déverrouiller la case 0");
+            assertFalse(emptyGrid.isLocked(1));
         }
     }
 

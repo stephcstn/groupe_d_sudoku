@@ -60,7 +60,14 @@ public class SudokuCoreModel {
             return true;
         }
 
-        return grid.addNumber(pos, value);
+        List<Integer> savedNotes = grid.getNotes(pos);
+        boolean accepted = grid.addNumber(pos, value);
+        if (accepted) {
+            for (int note : savedNotes) {
+                grid.setNote(pos, note);
+            }
+        }
+        return accepted;
     }
 
     /**
