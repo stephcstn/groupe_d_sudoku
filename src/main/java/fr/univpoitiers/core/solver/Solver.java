@@ -83,7 +83,6 @@ public class Solver implements RuleApplier {
 						ruleApplierIndex++;
 					}
 					break;
-				}
 				case 4:
 					if (RuleApplier.KObvious(grid)) {
 						ruleApplierIndex = 0;
@@ -141,7 +140,6 @@ public class Solver implements RuleApplier {
 						ruleApplierIndex++;
 					}
 					break;
-				}
 			}
 			if (ruleApplierIndex == rules.length) {
 				Pair<Grid, Bet> backState = executionStack.pop();
