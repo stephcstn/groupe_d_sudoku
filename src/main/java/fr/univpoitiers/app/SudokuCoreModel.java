@@ -90,14 +90,31 @@ public class SudokuCoreModel {
     }
 
     /**
+     * Checks the filled cells and returns the 1D indices of the invalid / conflicting cells.
+     *
+     * @return an array of the 1D indices of the cells containing an error
+     */
+    public int[] checkValidValues(int[] rules) {
+        Grid grid = requireGrid();
+        if (solver == null) {
+            solver = new Solver();
+        }
+        List<Integer> invalidPositions = solver.checkEntries(grid, rules);
+        return invalidPositions.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    /**
      * Solves the current grid using the given rules.
      *
      * @param rules identifiers of the rules to apply
      * @return true if a solution was found
      */
     public boolean solve(int[] rules) {
-        // TODO : à brancher sur le Solver une fois disponible
-        throw new UnsupportedOperationException();
+        Grid grid = requireGrid();
+        if (solver == null) {
+            solver = new Solver();
+        }
+        return solver.solve(grid, rules);
     }
 
     /**
