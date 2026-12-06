@@ -179,6 +179,7 @@ public class Solver implements RuleApplier {
 	 * Checks the values entered in the grid against the solution. Not implemented yet.
 	 *
 	 * @param grid the grid to check
+	 * @param rules identifiers of the deduction rules to apply
 	 * @return the positions of the wrong entries; currently always {@code null}
 	 */
     public List<Integer> checkEntries(Grid grid, int[] rules) {
@@ -232,6 +233,13 @@ public class Solver implements RuleApplier {
         return invalidPositions;
     }
 
+	/**
+   * Recursively fills the grid from the given position using randomized backtracking.
+   *
+   * @param grid the grid to solve
+   * @param pos  the current 1D cell index
+   * @return true if a valid complete solution was found, false otherwise
+   */
     public boolean backtrack_grid(Grid grid, int pos) {
         int totalCells = grid.getWidth() * grid.getHeight();
 
@@ -265,10 +273,11 @@ public class Solver implements RuleApplier {
     }
 
 	/**
-	 * Generates a new puzzle in the given grid. Not implemented yet.
+	 * Generates a new valid puzzle in the given grid with the requested number of initial clues,
+	 * then locks the filled cells.
 	 *
-	 * @param grid the grid to fill
-	 * @throws UnsupportedOperationException always, until the method is implemented
+	 * @param grid the grid to populate
+	 * @param countNumberLasting the number of clues to keep in the generated grid
 	 */
 	public void generate(Grid grid,int countNumberLasting) {
         backtrack_grid(grid,0);
@@ -276,13 +285,13 @@ public class Solver implements RuleApplier {
         reduce(grid, countNumberLasting);
         grid.lockFilledCells();
 	}
-
+	
 	/**
-	 * Removes values from a full grid until the given number of values remains. Not implemented yet.
+	 * Randomly removes values from a full grid until the specified number of clues remains.
 	 *
 	 * @param grid the grid to reduce
 	 * @param countNumberLasting the number of values to keep
-	 * @throws UnsupportedOperationException always, until the method is implemented
+	 * @throws IllegalArgumentException if {@code countNumberLasting} is negative or exceeds total cells
 	 */
     private void reduce(Grid grid, int countNumberLasting) {
         int totalCells = grid.getWidth() * grid.getHeight();

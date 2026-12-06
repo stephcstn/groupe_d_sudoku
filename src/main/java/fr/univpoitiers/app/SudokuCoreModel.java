@@ -17,9 +17,9 @@ public class SudokuCoreModel {
     private boolean gridLocked;
 
     /**
-     * Generates a new grid to solve. Not implemented yet.
+     * Generates a new grid to solve with the specified number of initial clues and locks them.
      *
-     * @throws UnsupportedOperationException always, until the generator is available
+     * @param cluesCount number of pre-filled clues to leave in the grid
      */
     public void generateGrid(int cluesCount) {
         Grid grid = requireGrid();
@@ -92,6 +92,7 @@ public class SudokuCoreModel {
     /**
      * Checks the filled cells and returns the 1D indices of the invalid / conflicting cells.
      *
+     * @param rules identifiers of the deduction rules to apply
      * @return an array of the 1D indices of the cells containing an error
      */
     public int[] checkValidValues(int[] rules) {
@@ -254,12 +255,23 @@ public class SudokuCoreModel {
         grid.clearNotes(grid.cellToIndex(x, y));
     }
 
+    /**
+     * Converts a 1D cell index into a two-element array containing {@code [row, column]}.
+     *
+     * @param pos the 1D index of the cell
+     * @return an array where index 0 is the row and index 1 is the column
+     */
     public int[] getRowAndColumn(int pos) {
         int row = currentGrid.getRowIndex(pos);
         int column = currentGrid.getColumnIndex(pos);
         return new int[]{row, column};
     }
 
+    /**
+     * Checks whether every cell in the grid has been filled with a non-zero value.
+     *
+     * @return true if no empty cells remain, false otherwise
+     */
     public boolean isGridComplete() {
         Grid grid = requireGrid();
         int totalCells = grid.getWidth() * grid.getHeight();

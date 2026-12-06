@@ -242,6 +242,11 @@ public class CellView extends StackPane {
         }
     }
 
+    /**
+     * Changes the visual error state of the cell.
+     *
+     * @param error true to mark the cell as erroneous, false to clear the error style
+     */
     public void setError(boolean error) {
         this.error = error;
         setStyleClassPresent(ERROR_STYLE_CLASS, error);

@@ -162,11 +162,21 @@ public class GridView extends GridPane {
                 && columnA / blockWidth == columnB / blockWidth;
     }
 
+    /**
+     * Marks the cell at the given coordinates as containing an error.
+     *
+     * @param row    row of the cell, starting at 0
+     * @param column column of the cell, starting at 0
+     * @throws IllegalArgumentException if the coordinates are outside the grid
+     */
     public void highlightError(int row, int column) {
         getCellAt(row, column);
         cells[row][column].setError(true);
     }
 
+    /**
+     * Clears the error highlight state from all cells in the grid.
+     */
     public void clearErrors() {
         for (int row = 0; row < cells.length; row++) {
             for (int column = 0; column < cells[row].length; column++) {
