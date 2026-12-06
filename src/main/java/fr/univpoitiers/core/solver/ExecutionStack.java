@@ -49,4 +49,9 @@ public class ExecutionStack {
 	 * Returns if the current stack is empty
 	 */
 	public boolean isEmpty() { return stack.isEmpty(); }
+
+	/**
+	 * Clear the current stack.
+	 */
+	public void clear() { stack.clear(); }
 }
