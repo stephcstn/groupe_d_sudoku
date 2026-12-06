@@ -110,8 +110,11 @@ public class SudokuCoreModel {
      * @return true if a solution was found
      */
     public boolean solve(int[] rules) {
-        // TODO : à brancher sur le Solver une fois disponible
-        throw new UnsupportedOperationException();
+        Grid grid = requireGrid();
+        if (solver == null) {
+            solver = new Solver();
+        }
+        return solver.solve(grid, rules);
     }
 
     /**

@@ -395,4 +395,43 @@ public class SudokuAppController {
         refreshAllCells();
         updateLockDisplay();
     }
+
+    private int[] getSelectedRules() {
+        if (checkAllRules.isSelected()) {
+            return new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+        }
+
+        List<Integer> selected = new ArrayList<>();
+        if (checkLastFreeCell.isSelected()) selected.add(0);
+        if (checkLastRemainingCell.isSelected()) selected.add(1);
+        if (checkLastPossibleNumber.isSelected()) selected.add(2);
+        if (checkNakedSingles.isSelected() || checkHiddenSingles.isSelected()) selected.add(3);
+        if (checkNakedPairs.isSelected() || checkNakedTriples.isSelected() || checkNakedTuples.isSelected()) selected.add(4);
+        if (checkHiddenPairs.isSelected() || checkHiddenTriples.isSelected() || checkHiddenTuples.isSelected()) selected.add(5);
+        if (checkPointingPairs.isSelected()) selected.add(6);
+        if (checkPointingTriples.isSelected()) selected.add(7);
+        if (checkSwordFish.isSelected()) selected.add(8);
+        if (checkXWing.isSelected()) selected.add(9);
+        if (checkYWing.isSelected()) selected.add(10);
+
+        return selected.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    @FXML
+    private void onAutoResolutionClick() {
+        gridView.clearErrors();
+        int[] rules = getSelectedRules();
+        boolean solved = coreModel.solve(rules);
+
+        refreshAllCells();
+        updateLockDisplay();
+
+        if (solved) {
+            errorLabel.setStyle("-fx-text-fill: #2e7d32;");
+            errorLabel.setText("Grille résolue automatiquement !");
+        } else {
+            errorLabel.setStyle("-fx-text-fill: #c62828;");
+            errorLabel.setText("Impossible de terminer la grille avec les règles sélectionnées.");
+        }
+    }
 }
