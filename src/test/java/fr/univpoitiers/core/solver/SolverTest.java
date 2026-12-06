@@ -15,6 +15,10 @@ import org.mockito.Mockito;
 import fr.univpoitiers.core.grid.Grid;
 import fr.univpoitiers.core.rules.RuleApplier;
 
+/**
+ * Unit and integration tests for {@link Solver}, covering rule propagation,
+ * backtracking with {@link Bet}, entry validation, and puzzle generation.
+ */
 @Timeout(value = 20, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class SolverTest {
     private Grid solvedSampleGrid;

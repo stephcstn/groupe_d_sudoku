@@ -148,6 +148,11 @@ public class Grid {
         return checkBlock(pos, value) && checkColumn(pos, value) && checkRow(pos, value);
     }
 
+    /**
+     * Checks whether all currently filled cells in the grid satisfy row, column, and sub-block constraints.
+     *
+     * @return true if no conflicts exist anywhere on the board, false otherwise
+     */
     public boolean checkValidValues() {
         int totalCells = getWidth() * getHeight();
 
@@ -548,6 +553,11 @@ public class Grid {
         }
     }
 
+    /**
+     * Returns the list of 1D indices of all currently empty (available) cells.
+     *
+     * @return the list of available cell indices
+     */
     public List<Integer> getAvailableCells() {
         return this.availableCells;
     }

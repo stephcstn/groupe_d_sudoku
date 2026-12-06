@@ -339,6 +339,10 @@ public class SudokuAppController {
                 dependencies));
     }
 
+    /**
+     * Checks the current grid for direct rule conflicts and solvability, highlighting
+     * erroneous cells and updating the status label accordingly.
+     */
     @FXML
     public void onCheckButtonClick() {
         gridView.clearErrors();
@@ -378,6 +382,9 @@ public class SudokuAppController {
         }
     }
 
+    /**
+     * Generates a new grid with 30 clues and refreshes the view.
+     */
     @FXML
     private void onGenerateClick() {
         coreModel.generateGrid(30);
@@ -387,6 +394,9 @@ public class SudokuAppController {
         updateLockDisplay();
     }
 
+    /**
+     * Clears all unlocked player entries from the grid and refreshes the display.
+     */
     @FXML
     private void clearGrid() {
         coreModel.clearGrid();
@@ -396,6 +406,11 @@ public class SudokuAppController {
         updateLockDisplay();
     }
 
+    /**
+     * Collects the identifiers of the deduction rules currently selected in the UI.
+     *
+     * @return an array of rule identifiers to pass to the solver
+     */
     private int[] getSelectedRules() {
         if (checkAllRules.isSelected()) {
             return new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
@@ -417,6 +432,10 @@ public class SudokuAppController {
         return selected.stream().mapToInt(Integer::intValue).toArray();
     }
 
+    /**
+     * Runs the automatic solver with the selected deduction rules and updates the UI
+     * with the resulting grid and status message.
+     */
     @FXML
     private void onAutoResolutionClick() {
         gridView.clearErrors();
