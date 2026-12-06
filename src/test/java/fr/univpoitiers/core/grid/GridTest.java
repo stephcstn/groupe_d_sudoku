@@ -9,6 +9,10 @@ import java.util.NoSuchElementException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * Unit tests for {@link Grid}, covering dimensions, coordinate conversions,
+ * cell availability, constraint validation, locking, and candidate note updates.
+ */
 class GridTest {
 
     private Grid grid9x9;

@@ -10,6 +10,10 @@ import org.junit.jupiter.api.Assertions;
 
 import java.util.ArrayList;
 
+/**
+ * Unit tests for the basic deduction rules in {@link RuleApplier}
+ * (Last Free Cell, Last Remaining Cell, and Last Possible Cell).
+ */
 public class BasicRulesTest {
     private Grid grid;
 

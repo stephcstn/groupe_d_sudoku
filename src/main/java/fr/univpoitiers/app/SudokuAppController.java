@@ -143,8 +143,12 @@ public class SudokuAppController {
 
         if (notesMode.isSelected()) {
             coreModel.toggleNote(digit, selectedColumn, selectedRow);
-        } else if (!coreModel.input(digit, selectedColumn, selectedRow)) {
-            return;
+        } else {
+            if (!coreModel.input(digit, selectedColumn, selectedRow)) {
+                return;
+            }
+            gridView.clearErrors();
+            errorLabel.setText("");
         }
         refreshCell(selectedRow, selectedColumn);
     }
@@ -159,8 +163,12 @@ public class SudokuAppController {
         }
         if (notesMode.isSelected()) {
             coreModel.clearCellNotes(selectedColumn, selectedRow);
-        } else if (!coreModel.input(0, selectedColumn, selectedRow)) {
-            return;
+        } else {
+            if (!coreModel.input(0, selectedColumn, selectedRow)) {
+                return;
+            }
+            gridView.clearErrors();
+            errorLabel.setText("");
         }
         refreshCell(selectedRow, selectedColumn);
     }
@@ -171,6 +179,8 @@ public class SudokuAppController {
     @FXML
     private void resetGrid() {
         coreModel.resetGrid();
+        gridView.clearErrors();
+        errorLabel.setText("");
         refreshAllCells();
         updateLockDisplay();
     }
@@ -331,23 +341,40 @@ public class SudokuAppController {
 
     @FXML
     public void onCheckButtonClick() {
-        // 1. Toujours nettoyer les anciennes cases rouges avant de revérifier
-        gridView.clearErrors(); // (ou le nom de ta méthode qui remet le style normal)
+        gridView.clearErrors();
 
-        int[] invalidPositions = coreModel.checkValidValues();
-
-        if (invalidPositions.length == 0) {
-            if (coreModel.isGridComplete()) {
-                errorLabel.setText("Félicitations ! La grille est complète et valide.");
-            } else {
-                errorLabel.setText("Aucune erreur pour le moment, continue !");
-            }
-        } else {
-            for (int pos : invalidPositions) {
+        // 1. Vérification des conflits directs (doublon sur ligne, colonne ou bloc)
+        int[] directConflicts = coreModel.checkValidValues();
+        if (directConflicts.length > 0) {
+            errorLabel.setStyle("-fx-text-fill: #c62828;");
+            for (int pos : directConflicts) {
                 int[] rowColumn = coreModel.getRowAndColumn(pos);
                 gridView.highlightError(rowColumn[0], rowColumn[1]);
             }
-            errorLabel.setText(invalidPositions.length + " erreur(s) détectée(s).");
+            errorLabel.setText(directConflicts.length + " conflit(s) direct(s) : chiffre déjà présent sur la ligne, colonne ou région.");
+            return;
+        }
+
+        // 2. Aucun doublon direct : on vérifie si la grille reste solvable
+        int[] rules = new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+        int[] unsolvablePositions = coreModel.checkValidValues(rules);
+
+        if (unsolvablePositions.length == 0) {
+            errorLabel.setStyle("-fx-text-fill: #2e7d32;");
+            if (coreModel.isGridComplete()) {
+                errorLabel.setText("Félicitations ! La grille est complète et valide.");
+            } else {
+                errorLabel.setText("Aucune erreur : la grille est solvable, continue !");
+            }
+        } else {
+            errorLabel.setStyle("-fx-text-fill: #c62828;");
+            for (int pos : unsolvablePositions) {
+                if (pos >= 0) {
+                    int[] rowColumn = coreModel.getRowAndColumn(pos);
+                    gridView.highlightError(rowColumn[0], rowColumn[1]);
+                }
+            }
+            errorLabel.setText("Grille insolvable (0 solution) : certaines valeurs posées mènent à une impasse.");
         }
     }
 
@@ -363,7 +390,48 @@ public class SudokuAppController {
     @FXML
     private void clearGrid() {
         coreModel.clearGrid();
+        gridView.clearErrors();
+        errorLabel.setText("");
         refreshAllCells();
         updateLockDisplay();
+    }
+
+    private int[] getSelectedRules() {
+        if (checkAllRules.isSelected()) {
+            return new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
+        }
+
+        List<Integer> selected = new ArrayList<>();
+        if (checkLastFreeCell.isSelected()) selected.add(0);
+        if (checkLastRemainingCell.isSelected()) selected.add(1);
+        if (checkLastPossibleNumber.isSelected()) selected.add(2);
+        if (checkNakedSingles.isSelected() || checkHiddenSingles.isSelected()) selected.add(3);
+        if (checkNakedPairs.isSelected() || checkNakedTriples.isSelected() || checkNakedTuples.isSelected()) selected.add(4);
+        if (checkHiddenPairs.isSelected() || checkHiddenTriples.isSelected() || checkHiddenTuples.isSelected()) selected.add(5);
+        if (checkPointingPairs.isSelected()) selected.add(6);
+        if (checkPointingTriples.isSelected()) selected.add(7);
+        if (checkSwordFish.isSelected()) selected.add(8);
+        if (checkXWing.isSelected()) selected.add(9);
+        if (checkYWing.isSelected()) selected.add(10);
+
+        return selected.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    @FXML
+    private void onAutoResolutionClick() {
+        gridView.clearErrors();
+        int[] rules = getSelectedRules();
+        boolean solved = coreModel.solve(rules);
+
+        refreshAllCells();
+        updateLockDisplay();
+
+        if (solved) {
+            errorLabel.setStyle("-fx-text-fill: #2e7d32;");
+            errorLabel.setText("Grille résolue automatiquement !");
+        } else {
+            errorLabel.setStyle("-fx-text-fill: #c62828;");
+            errorLabel.setText("Impossible de terminer la grille avec les règles sélectionnées.");
+        }
     }
 }

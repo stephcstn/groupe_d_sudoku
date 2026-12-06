@@ -30,6 +30,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 
+/**
+ * UI and FXML integration tests for {@link CellView}, {@link GridView}, and {@link PadView}.
+ */
 @EnabledIfEnvironmentVariable(named = "DISPLAY", matches = ".+")
 class CellViewTest {
 
