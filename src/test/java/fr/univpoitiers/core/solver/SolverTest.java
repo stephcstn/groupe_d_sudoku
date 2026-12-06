@@ -262,6 +262,54 @@ public class SolverTest {
     }
 
     @Test
+    void checkEntries() {
+        Grid validPlayGrid = new Grid(solvedSampleGrid);
+        validPlayGrid.removeNumber(0);
+        validPlayGrid.removeNumber(1);
+        validPlayGrid.lockFilledCells();
+
+        Solver solverWithRef = new Solver();
+        validPlayGrid.addNumber(0, 4);
+        assertTrue(solverWithRef.checkEntries(validPlayGrid, allRules).isEmpty());
+
+        Grid duplicateGrid = new Grid(solvedSampleGrid);
+        duplicateGrid.removeNumber(0);
+        duplicateGrid.lockFilledCells();
+        duplicateGrid.addNumber(0, 9);
+
+        List<Integer> errors = solverWithRef.checkEntries(duplicateGrid, allRules);
+        assertEquals(1, errors.size());
+        assertTrue(errors.contains(0));
+
+        Grid emptyGrid = new Grid(9, 9);
+        assertTrue(solver.checkEntries(emptyGrid, allRules).isEmpty());
+    }
+
+    @Test
+    void checkEntries_deadEnd() {
+        Grid grid = new Grid(9, 9);
+        int[] almostFullFirstRow = {
+                0, 2, 3, 4, 5, 6, 7, 8, 9,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0
+        };
+        populateGrid(grid, almostFullFirstRow);
+        grid.lockFilledCells();
+
+        grid.addNumber(9, 1);
+
+        List<Integer> errors = solver.checkEntries(grid, allRules);
+        assertFalse(errors.isEmpty(), "L'impasse devrait être détectée.");
+        assertTrue(errors.contains(9));
+    }
+
+    @Test
     void backtrack_grid() {
         Grid emptyGrid = new Grid(9, 9);
         assertTrue(solver.backtrack_grid(emptyGrid, 0), "Le backtracking doit remplir une grille vide.");
