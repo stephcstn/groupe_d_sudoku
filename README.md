@@ -1,212 +1,193 @@
-# Sudoku
+# Sudoku — documentation de reprise
 
-[![Java](https://img.shields.io/badge/Java-21-blue)](https://www.oracle.com/java/)
-[![Maven](https://img.shields.io/badge/build-Maven-C71A36)](https://maven.apache.org/)
-[![CI](https://github.com/stephcstn/groupe_d_sudoku/actions/workflows/maven.yml/badge.svg)](https://github.com/stephcstn/groupe_d_sudoku/actions/workflows/maven.yml)
+Application de Sudoku réalisée en Java avec une interface JavaFX. Ce document décrit l’état du dépôt au **6 décembre 2026** et vise à permettre à une nouvelle équipe de reprendre le développement sans devoir commencer par reconstituer le fonctionnement du code.
 
-Projet universitaire de Sudoku réalisé en équipe dans le cadre de l’UE **Génie Logiciel**. L’application, écrite en Java 21 avec une interface JavaFX, permet de saisir une grille, de prendre des notes, de vérifier ses valeurs, de générer une grille aléatoire et de la résoudre automatiquement à l’aide de règles de déduction.
+## Sommaire
 
-> **État du projet :** le cœur métier (grille, règles de déduction, solveur, générateur) et l’interface de jeu sont implémentés et testés. Il reste un point à finaliser : relier le bouton **RUN AUTO RESOLUTION** de l’interface au solveur (voir [Fonctionnalités et état d’avancement](#fonctionnalités-et-état-davancement)).
+- [Présentation et état actuel](#présentation-et-état-actuel)
+- [Architecture](#architecture)
+- [Prérequis et commandes](#prérequis-et-commandes)
+- [Conventions importantes](#conventions-importantes)
+- [Tests](#tests)
+- [Intégration continue](#intégration-continue)
 
-## Contexte et objectifs
+## Présentation et état actuel
 
-Le projet est mené par une équipe de cinq personnes afin de mettre en pratique les principes du génie logiciel : découpage en composants, conception d’un modèle métier, tests, automatisation du build et collaboration avec Git.
+L’application fournit une grille 9 × 9 et permet de saisir des chiffres, de prendre des notes candidates, de contrôler les conflits, de verrouiller des indices, de générer une grille et de lancer le solveur.
 
-Le domaine fonctionnel couvre :
+| Fonctionnalité                                              | État observé dans le dépôt                                                                                                                                    |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Grille, cases, contraintes de ligne/colonne/bloc et notes   | Implémentées dans `Grid` et `Cell`                                                                                                                            |
+| Interface de jeu, pavé numérique, sélection et surbrillance | Implémentés                                                                                                                                                   |
+| Mode notes, effacement, verrouillage et remise à zéro       | Implémentés                                                                                                                                                   |
+| Contrôle des conflits directs et de la solvabilité          | Relié au modèle                                                                                                                                               |
+| Règles de déduction et solveur avec pile d’exécution        | Implémentés ; voir les réserves sur le retour arrière ci-dessous                                                                                              |
+| Génération aléatoire                                        | Génère une grille complète par backtracking, retire des cases jusqu’au nombre demandé et verrouille les indices ; l’unicité de la solution n’est pas garantie |
+| Bouton **RUN AUTO RESOLUTION**                              | Relié à `SudokuCoreModel.solve`                                                                                                                               |
 
-- la représentation d’une grille et de ses cellules (valeur, verrouillage, notes candidates) ;
-- la saisie et la vérification des valeurs selon les contraintes du Sudoku ;
-- des règles de résolution déductives, de la plus simple à la plus avancée ;
-- la résolution automatique et la génération de grilles ;
-- une interface graphique permettant d’interagir avec la grille.
+L’application est une grille classique 9 × 9. Certaines classes sont paramétrables, mais cela ne signifie pas que toutes les règles métier supportent correctement des grilles rectangulaires ou d’autres dimensions.
 
-## Fonctionnalités et état d’avancement
+## Architecture
 
-| Domaine | État |
-|---|---|
-| Modèle de cellule (`Cell`) | ✅ Valeur, verrouillage, notes candidates, copie profonde, égalité |
-| Modèle de grille (`Grid`) | ✅ Dimensions, accès par position 1D / ligne / colonne / bloc, validation des contraintes, notes, copie, remise à zéro, verrouillage des indices |
-| Règles de déduction (`RuleApplier`) | ✅ Règles de base et règles avancées (voir [Algorithmes](#algorithmes)) |
-| Solveur (`Solver`) | ✅ Application des règles choisies, retour arrière (backtracking), vérification des saisies |
-| Générateur de grilles | ✅ Grille complète par backtracking aléatoire, puis retrait de valeurs jusqu’au nombre d’indices voulu |
-| Interface graphique | ✅ Grille, pavé numérique, mode notes, CHECK, CLEAR, CLEAR ENTRIES, RESET GRID, GENERATE, LOCK / UNLOCK, sélection des règles |
-| Résolution automatique depuis l’interface | ⚠️ Le bouton **RUN AUTO RESOLUTION** n’est pas encore relié : `SudokuCoreModel.solve` lève encore `UnsupportedOperationException` |
+Les sources Java se trouvent sous `src/main/java/fr/univpoitiers`; les ressources JavaFX (FXML, CSS et images) sous `src/main/resources/fr/univpoitiers`.
 
-### Utilisation de l’interface
-
-- **Cliquer sur une case** pour la sélectionner (sa ligne, sa colonne et son bloc sont mis en surbrillance), puis choisir un chiffre sur le **pavé numérique**.
-- **NOTES** : en mode notes, le pavé ajoute ou retire des candidats au lieu de poser une valeur.
-- **CLEAR** : efface la case sélectionnée (ses notes en mode notes, sa valeur sinon).
-- **CHECK** : vérifie la grille, affiche en rouge les cases en conflit et indique si la grille est complète.
-- **GENERATE** : génère une nouvelle grille aléatoire (30 indices) et verrouille les indices.
-- **LOCK / UNLOCK** : verrouille les cases remplies (indices de départ) ou déverrouille la grille.
-- **CLEAR ENTRIES** : efface uniquement les valeurs saisies par le joueur. **RESET GRID** : vide toute la grille.
-- **Panneau de gauche** : choix des règles utilisées pour la résolution (« ALL RULES » ou une sélection de règles).
-
-## Architecture logicielle
-
-Le code est organisé sous `fr.univpoitiers` selon une séparation de type **MVC** :
-
-```
+```text
 fr.univpoitiers
-├── App                       → point d’entrée JavaFX (charge views/vue.fxml)
-├── app                       → couche applicative
-│   ├── SudokuAppController   → contrôleur de la vue FXML (événements, rafraîchissement)
-│   ├── SudokuCoreModel       → modèle applicatif : façade entre l’interface et le cœur
-│   └── view
-│       ├── grid              → GridView (grille, bordures de blocs, surbrillance, erreurs), CellView (valeur + notes)
-│       └── pad               → PadView (pavé numérique 1..n)
-├── core                      → logique métier, indépendante de JavaFX
-│   ├── grid                  → Grid, Cell
-│   ├── rules                 → RuleApplier (règles de déduction)
-│   └── solver                → Solver, ExecutionStack, Bet
-└── utils                     → Pair
+├── App.java                         Démarrage JavaFX, chargement de la vue FXML
+├── app/
+│   ├── SudokuAppController.java     Contrôleur : événements et rafraîchissement
+│   ├── SudokuCoreModel.java         Façade applicative entre interface et cœur
+│   └── view/
+│       ├── grid/                    GridView et CellView
+│       └── pad/                     PadView
+├── core/
+│   ├── grid/                        Grid et Cell
+│   ├── rules/                       RuleApplier
+│   └── solver/                      Solver, ExecutionStack et Bet
+└── utils/                            Pair
 ```
 
-Ressources (`src/main/resources/fr/univpoitiers`) : `views/vue.fxml` (mise en page), `css/style.css` (style), `images/` (logo, icônes de cadenas).
+### Flux interface → modèle → moteur
 
-### Choix de conception
+1. `App` charge `views/vue.fxml`. JavaFX crée `SudokuAppController` et appelle `initialize()`.
+2. Le contrôleur crée le `SudokuCoreModel`, initialise la grille 9 × 9, construit `GridView` et `PadView`, puis leur transmet des callbacks pour les interactions.
+3. Un clic sur une case ou un chiffre est traité par le contrôleur. Celui-ci transmet les coordonnées et la valeur au modèle, puis rafraîchit la vue.
+4. `SudokuCoreModel` traduit les coordonnées `(colonne, ligne)` en index 1D et délègue à `Grid` les opérations de grille, ou à `Solver` le contrôle avancé, la résolution et la génération.
+5. `Solver` applique les règles statiques de `RuleApplier`. Il conserve des états de grille et des choix dans `ExecutionStack` / `Bet` pour tenter un retour arrière.
+6. La vue ne porte pas les règles métier : `GridView`, `CellView` et `PadView` affichent les données et remontent les interactions.
 
-| Élément | Rôle et justification |
-|---|---|
-| Séparation `app` / `core` | Le domaine Sudoku ne dépend pas de JavaFX : il peut être testé et modifié indépendamment de l’interface. |
-| `SudokuCoreModel` | Façade unique utilisée par le contrôleur : convertit les coordonnées (ligne, colonne) en positions 1D et délègue à `Grid` et `Solver`. |
-| Vues découpées (`GridView`, `CellView`, `PadView`) | Composants JavaFX réutilisables, qui transmettent les clics au contrôleur par des callbacks (`BiConsumer`, `IntConsumer`). |
-| `RuleApplier` | Interface de méthodes statiques : chaque règle est une fonction `Grid → boolean` (vrai si la règle a modifié la grille). |
-| `Grid(Grid)` / `Cell(Cell)` | Constructeurs de copie profonde, utilisés pour sauvegarder les états de la grille pendant la résolution. |
-| `ExecutionStack` + `Bet` | Pile des états de la grille et des choix faits, pour pouvoir revenir en arrière. |
+`core.grid`, `core.rules` et `core.solver` forment le cœur métier, sans dépendance directe à JavaFX. `app` coordonne les cas d’utilisation, `app.view` contient les composants graphiques et `utils` fournit la paire générique utilisée notamment par la pile du solveur.
 
-## Algorithmes
+### Rôle des classes principales
 
-### Règles de déduction (`RuleApplier`)
+- **`Grid` / `Cell`** : valeurs, verrouillage, notes, coordonnées, contraintes Sudoku et copie de grille.
+- **`RuleApplier`** : annotation des candidats et règles de déduction (règles de base, sous-ensembles, interactions bloc/ligne, X-Wing, Y-Wing, Swordfish, choix naïf).
+- **`Solver`** : application ordonnée des règles, contrôle des saisies, résolution par backtracking et génération.
+- **`ExecutionStack` / `Bet`** : états enregistrés et choix associés pendant le solveur.
+- **`SudokuCoreModel`** : API utilisée par le contrôleur; le modèle courant est créé par `createGrid`.
+- **`SudokuAppController`** : branche les actions de `vue.fxml` à l’API du modèle et synchronise la vue.
 
-Les règles s’appuient sur les **notes candidates** de chaque case, calculées par `annotate` (valeurs encore absentes de la ligne, de la colonne et du bloc).
+## Prérequis et commandes
 
-| Famille | Règles |
-|---|---|
-| Règles de base | *Last Free Cell* (dernière case libre d’une unité), *Last Remaining Cell* (seule place possible d’une valeur dans une unité), *Last Possible Number* (une seule note dans la case) |
-| Sous-ensembles visibles | *Naked Singles / Pairs / Triples / Tuples* (`KObvious`) |
-| Sous-ensembles cachés | *Hidden Singles / Pairs / Triples / Tuples* (`KHidden`) |
-| Interactions bloc / ligne | *Pointing Pairs / Triples*, *Box/Line Reduction* |
-| Motifs avancés | *X-Wing*, *Y-Wing*, *Swordfish* |
-| Dernier recours | *FirstNaive* : pari sur une valeur candidate |
+### Versions déclarées
 
-### Solveur (`Solver`)
+| Composant           | Version/configuration du dépôt                                    |
+| ------------------- | ----------------------------------------------------------------- |
+| Java                | JDK 21 (source et cible Maven : 21)                               |
+| Maven Wrapper       | Maven 3.9.16, défini dans `.mvn/wrapper/maven-wrapper.properties` |
+| JavaFX              | JavaFX Controls et FXML 16                                        |
+| Plugin JavaFX Maven | `javafx-maven-plugin` 0.0.8                                       |
+| JUnit Jupiter       | 5.13.4                                                            |
+| Mockito             | 5.11.0                                                            |
+| Maven Surefire      | 3.6.0                                                             |
 
-- **`solve(grid, rules)`** : annote la grille, puis applique les règles demandées dans l’ordre. Dès qu’une règle modifie la grille, l’état précédent est empilé dans l’`ExecutionStack` et on recommence à la première règle. La résolution s’arrête quand la grille est pleine ou qu’aucune règle ne s’applique plus.
-- **`backtrack_grid(grid, pos)`** : backtracking récursif case par case, avec les candidats testés dans un ordre aléatoire.
-- **`checkEntries(grid, rules)`** : renvoie les cases saisies par le joueur qui violent les contraintes ou s’écartent de la solution (calculée par les règles, sinon par backtracking).
-- **`generate(grid, n)`** : remplit une grille complète par backtracking aléatoire, retire des valeurs au hasard jusqu’à n’en garder que `n`, puis verrouille les indices restants.
+Un affichage graphique est nécessaire pour lancer l’application. Le Wrapper télécharge Maven et les dépendances lors de leur première utilisation. Le dépôt fournit `mvnw` et `mvnw.cmd`; l’installation d’un Maven séparé n’est donc pas nécessaire.
 
-## Stack technique et outils
+### Lancer l’application
 
-| Domaine | Technologie | Détail |
-|---|---|---|
-| Langage | Java 21 | Niveau source et cible configuré dans Maven |
-| Interface | JavaFX | Contrôles JavaFX et vue FXML |
-| Build et dépendances | Apache Maven | `pom.xml` et Maven Wrapper |
-| Tests | JUnit Jupiter 5 | Tests unitaires, tests de vue et tests d’acceptation |
-| Documentation | Javadoc | Documentation HTML générée dans `doc/` |
-| Couverture | JaCoCo | Rapport HTML de couverture (voir [Livrables](#livrables-et-rapports)) |
-| Versionnement | Git et GitHub | Dépôt distant : [stephcstn/groupe_d_sudoku](https://github.com/stephcstn/groupe_d_sudoku) |
-| Intégration continue | GitHub Actions et Docker | Build déclenché sur les push et sur les pull requests vers `main` |
-
-## Organisation et travail d’équipe
-
-Le projet est réalisé par **cinq personnes**. Le travail est versionné avec Git et hébergé sur GitHub : chaque tâche est développée sur sa propre branche (par exemple `T5.2_-_Initial_deductive_rule`, `T5.4-_-Automatic_Solver`), intégrée dans la branche `Test` par pull request, puis livrée sur `main`. Le workflow CI automatise un build Docker sur les push et sur les pull requests ciblant `main`, puis publie le JAR comme artefact GitHub Actions.
-
-### Auteurs
-
-| Membre / identité Git | Rôle |
-|---|---|
-| Stéphane Castan (`stephcstn`) | À confirmer par l’équipe |
-| Thomas (`ThoCode` / `Novaito` dans l’historique) | À confirmer par l’équipe |
-| `vmine0` | À confirmer par l’équipe |
-| Jean | À confirmer par l’équipe |
-| Mélodie Fleury | À confirmer par l’équipe |
-
-## Prérequis
-
-- **JDK 21** ;
-- une connexion Internet lors de la première utilisation du Maven Wrapper, afin de télécharger Maven et les dépendances ;
-- pour lancer l’application graphique, un environnement disposant d’un affichage graphique.
-
-Maven est fourni par le wrapper du dépôt : il n’est pas nécessaire de l’installer séparément.
-
-## Installation et lancement
-
-### En ligne de commande
+Depuis la racine du dépôt :
 
 ```bash
-git clone https://github.com/stephcstn/groupe_d_sudoku.git
-cd groupe_d_sudoku
-./mvnw clean package
-./mvnw javafx:run
+mvn javafx:run
 ```
 
-La classe principale JavaFX est `fr.univpoitiers.App` : elle ouvre la fenêtre de jeu en plein écran.
+Cette commande suppose que Maven est installé. Avec le Wrapper :
 
-Sous Windows, utilisez `mvnw.cmd` à la place de `./mvnw` (dans PowerShell, préfixez la commande de `.\`).
+```bash
+# macOS / Linux
+./mvnw javafx:run
 
-### Dans un IDE
+# Windows PowerShell
+.\mvnw.cmd javafx:run
+```
 
-1. Cloner le dépôt ou l’ouvrir depuis l’URL GitHub.
-2. Ouvrir le fichier `pom.xml` comme projet Maven dans IntelliJ IDEA ou Eclipse.
-3. Configurer un JDK 21 pour le projet et laisser l’IDE importer les dépendances Maven.
-4. Exécuter `fr.univpoitiers.App`, ou lancer l’objectif Maven `javafx:run`.
+La classe configurée comme point d’entrée est `fr.univpoitiers.App`. Pour compiler et tester avant de démarrer l’interface, exécuter `mvn test` (ou `.\mvnw.cmd test` sous PowerShell), puis lancer `javafx:run`.
+
+### Exécuter les tests
+
+```bash
+mvn test
+```
+
+Avec le Wrapper sous Windows : `.\mvnw.cmd test`. Pour nettoyer les résultats précédents avant les tests : `mvn clean test` ou `.\mvnw.cmd clean test`.
+
+`mvn package` exécute également la phase de tests Maven avant la création du JAR. Le JAR de la CI est un artefact de build; le `pom.xml` ne configure pas le plugin JAR pour produire un exécutable autonome avec toutes les dépendances.
+
+## Conventions importantes
+
+### Coordonnées et notes
+
+- Les coordonnées 2D de l’interface et de `SudokuCoreModel` sont **zéro-based** : `x` est la colonne, `y` la ligne; `(0, 0)` désigne la case en haut à gauche.
+- Le modèle convertit ces coordonnées en index 1D : `index = ligne × largeur + colonne`, également zéro-based.
+- Les valeurs de case et les notes candidates sont des chiffres **1 à 9**; `0` signifie qu’une case est vide. Dans les composants de vue, une note est numérotée à partir de 1, même si sa position dans la liste interne commence à l’index 0.
+- Les identifiants de règles donnés à `Solver.solve(grid, rules)` sont des **IDs zéro-based**. Ils ne sont pas les numéros affichés dans l’interface.
+
+### IDs actuellement interprétés par `Solver`
+
+|  ID | Règle réellement appelée                               |
+| --: | ------------------------------------------------------ |
+|   0 | `lastFreeCell`                                         |
+|   1 | `lastRemainingCell`                                    |
+|   2 | `lastPossibleCell`                                     |
+|   3 | `BasicRules` (les trois règles précédentes regroupées) |
+|   4 | `KObvious` (paires et triples visibles)                |
+|   5 | `KHidden` (paires et triples cachées)                  |
+|   6 | `PointingPair`                                         |
+|   7 | `PointingTriple`                                       |
+|   8 | `Swordfish`                                            |
+|   9 | `XWing`                                                |
+|  10 | `YWing`                                                |
+|  11 | `FirstNaive` (choix d’une valeur candidate)            |
+
+L’ordre des IDs est codé dans le `switch` de `Solver.solve` et dans `SudokuAppController.getSelectedRules`; toute modification doit mettre à jour ces deux endroits et leurs tests ensemble. Les tuples de taille supérieure à trois et la réduction Box/Line existent dans `RuleApplier`, mais ne sont pas appelés par les IDs actuels du solveur.
+
+### Agent Mockito et Java 21
+
+Des tests de `SolverTest` utilisent `Mockito.mockStatic(RuleApplier.class)`. Le `pom.xml` exécute Maven Dependency Plugin (`properties`) pour exposer le chemin de `byte-buddy-agent` et passe ce JAR à Surefire par `-javaagent:${net.bytebuddy:byte-buddy-agent:jar}`. Cette configuration permet le mock statique avec l’instrumentation JVM sous Java 21. Si les tests échouent à initialiser Mockito, vérifier en premier le JDK actif, la résolution de la dépendance transitivement fournie par Mockito et l’`argLine` Surefire; ne pas supprimer l’agent sans vérifier les tests concernés.
 
 ## Tests
 
-```bash
-./mvnw clean test
+Les tests sont répartis dans `src/test/java` :
+
+- `core.grid` : cellules, grille, valeurs, contraintes, coordonnées, notes et verrouillage;
+- `core.rules` : règles de base et règles de déduction;
+- `core.solver` : comportement du solveur, pile et retour arrière;
+- `app` : modèle applicatif;
+- `app.view.grid.CellViewTest` : composants JavaFX et chargement/interactions FXML;
+- `acceptance.ConstraintAcceptanceTest` : scénarios d’acceptation des contraintes;
+- `AppTest` : test applicatif minimal.
+
+### Dernière vérification locale
+
+Le **6 décembre 2026**, `.\mvnw.cmd clean test` a terminé avec succès sous JDK 21.0.8 et Maven Wrapper 3.9.16 :
+
+```text
+Tests run: 167, Failures: 0, Errors: 0, Skipped: 17
+BUILD SUCCESS
 ```
 
-| Classe de test | Ce qui est testé | Tests |
-|---|---|---|
-| `core.grid.CellTest` | Valeur, notes, verrouillage, copie et égalité d’une cellule | 12 |
-| `core.grid.GridTest` | Dimensions, positions, contraintes, notes, copie, remise à zéro | 38 |
-| `core.rules.BasicRulesTest` | Règles de base (Last Free / Remaining / Possible) | 12 |
-| `core.rules.RuleApplierTest` | Règles avancées (Naked, Hidden, Pointing, X-Wing, Y-Wing, Swordfish…) | 56 |
-| `core.solver.SolverTest` | Résolution d’une grille | 2 |
-| `core.solver.ExecutionStackTest` | Empilement et dépilement des états | 2 |
-| `app.SudokuCoreModelTest` | Modèle applicatif | 6 |
-| `app.view.grid.CellViewTest` | Affichage d’une cellule et mise en page FXML | 17 |
-| `acceptance.ConstraintAcceptanceTest` | Scénarios d’acceptation sur les contraintes du Sudoku | 4 |
-| `AppTest` | Test applicatif minimal | 1 |
-
-**Dernière vérification locale (5 décembre 2026) :** `clean test` a réussi avec **150 tests, 0 échec, 0 erreur**. Les 17 tests de `CellViewTest` ont besoin d’un affichage graphique : ils sont ignorés (*skipped*) quand la variable `DISPLAY` n’est pas définie, par exemple en CI ou sous macOS.
-
-## Livrables et rapports
-
-Les rapports générés sont fournis sous forme d’archives ZIP. Une fois décompressés, les rapports HTML s’ouvrent directement dans un navigateur, sans serveur. Gardez la structure des dossiers telle quelle : les pages utilisent les fichiers CSS, JS et images placés à côté d’elles. Les dossiers `__MACOSX/` et les fichiers `.DS_Store` sont des fichiers système macOS que vous pouvez ignorer.
-
-| Archive | Contenu | Fichier à ouvrir |
-|---|---|---|
-| `src.zip` | Code source de l’application et des tests | dossier `src/` (à placer à côté de `pom.xml`) |
-| `doc.zip` | Documentation Javadoc | `doc/index.html` |
-| `reports.zip` | Rapport d’exécution des tests (Surefire) | `reports/surefire.html` |
-| `jacoco.zip` | Rapport de couverture de code (JaCoCo) | `jacoco/index.html` |
-
-### Javadoc (`doc/index.html`)
-
-- **Packages** : liste des paquets ; cliquer sur un paquet affiche ses classes.
-- **Classes** : description de chaque classe, de ses constructeurs, attributs et méthodes.
-- **Index** et **Tree** : index alphabétique et hiérarchie des classes ; barre de recherche en haut à droite.
-
-### Rapport de tests (`reports/surefire.html`)
-
-- **Summary** : nombre de tests, d’erreurs, d’échecs et de tests ignorés, taux de réussite et durée.
-- **Package List** et **Test Cases** : résultats par paquet puis par méthode, avec le message et la trace d’erreur en cas d’échec.
-
-### Couverture de code (`jacoco/index.html`)
-
-- Couverture globale, puis par paquet, par classe et par méthode.
-- **Instructions** et **Branches** : pourcentage d’instructions exécutées et de branches (`if`, `switch`, boucles) parcourues par les tests.
-- Code source coloré : 🟩 ligne couverte, 🟨 branche partiellement couverte, 🟥 ligne jamais exécutée.
-- `jacoco.csv` / `jacoco.xml` : mêmes données au format brut.
-
-> JaCoCo n’est pas encore déclaré dans le `pom.xml` : le rapport fourni a été généré séparément. Il n’est donc pas reproduit par `./mvnw test` ni par la CI.
+Les 17 tests de `CellViewTest` portent sur JavaFX/FXML et sont annotés `@EnabledIfEnvironmentVariable(named = "DISPLAY", matches = ".+")`. Sans variable `DISPLAY`, ils sont **ignorés**, et non exécutés. Ce résultat signifie donc 150 tests exécutés sans échec, et non 167 tests entièrement exécutés. Une session graphique X11 ou un environnement virtuel compatible est nécessaire pour les activer; sous Windows, ne pas supposer que la configuration locale les exécute.
 
 ## Intégration continue
 
-Le workflow GitHub Actions `.github/workflows/maven.yml` construit l’image Docker, qui exécute `mvn clean package`, puis met le JAR généré à disposition comme artefact de workflow. Le statut des exécutions est consultable depuis le badge CI en haut de ce document.
+Le dépôt utilise **GitHub Actions** via `.github/workflows/maven.yml`; aucun fichier `.gitlab-ci.yml` n’est présent.
+
+Le workflow `CI Sudoku (Docker Test Runner)` :
+
+1. se déclenche sur les push de toutes les branches et les pull requests ciblant `main`;
+2. s’exécute sur `ubuntu-latest`, récupère le dépôt, puis construit l’image via `docker build -t sudoku-ci .`;
+3. utilise le `Dockerfile` basé sur `maven:3.9-eclipse-temurin-21`, télécharge les dépendances avec `mvn dependency:go-offline -B`, puis lance `mvn clean package` (donc compilation et tests);
+4. crée un conteneur temporaire, copie son dossier `target` et publie `target/*.jar` comme artefact Actions nommé `sudoku-application-jar`.
+
+Le workflow ne configure pas d’écran virtuel. En conséquence, `CellViewTest` est normalement ignoré dans ce contexte lorsque `DISPLAY` n’est pas défini; il faut consulter le résumé Surefire pour distinguer les tests passés des tests ignorés. Les tests utilisant `mockStatic` dépendent également de l’agent Byte Buddy déclaré dans le `pom.xml`.
+
+**Reproductibilité à améliorer :** le Wrapper local fixe Maven à 3.9.16, alors que le tag Docker `maven:3.9-eclipse-temurin-21` ne fixe pas le correctif Maven. Le workflow ne configure pas de cache Maven malgré le commentaire initial du fichier YAML. L’artefact publié est le JAR Maven produit; il n’est pas configuré comme application autonome.
+
+## Ressources utiles
+
+- Vue principale : `src/main/resources/fr/univpoitiers/views/vue.fxml`
+- Styles : `src/main/resources/fr/univpoitiers/css/style.css`
+- Icônes et logo : `src/main/resources/fr/univpoitiers/images`
+- Configuration et versions : `pom.xml` et `.mvn/wrapper/maven-wrapper.properties`
+- CI : `.github/workflows/maven.yml` et `Dockerfile`
+- Tests : `src/test/java`
