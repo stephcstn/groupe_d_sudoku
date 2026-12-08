@@ -467,7 +467,7 @@ class GridTest {
         diagGrid.setDiagonal(true);
         assertFalse(diagGrid.checkDiagonal(40, 5));
         assertFalse(diagGrid.checkValidValues(40, 5), "Conflict on main diagonal (4,4)");
-        assertTrue(diagGrid.checkValidValues(1, 5), "No conflict outside diagonals");
+        assertTrue(diagGrid.checkValidValues(12, 5), "No conflict outside diagonals");
 
         diagGrid.addNumber(8, 3); // (8,0) on anti-diagonal
         assertFalse(diagGrid.checkDiagonal(16, 3));
