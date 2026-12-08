@@ -21,9 +21,19 @@ public class GridView extends GridPane {
 
     private static final String THIN_BORDER = "1px";
     private static final String BLOCK_BORDER = "3px";
+    private static final String SMALL_BLOCK_BORDER = "2px";
 
-    private static final double MAX_GRID_SIZE_PX = 450.0;
-    private static final double MAX_CELL_SIZE_PX = 50.0;
+    /** Initial size of the grid, used until {@link #fitTo(double, double)} is called. */
+    private static final double DEFAULT_GRID_SIZE_PX = 450.0;
+
+    /** Largest size of a cell, in pixels. */
+    public static final double MAX_CELL_SIZE_PX = 60.0;
+
+    /** Smallest size of a cell, in pixels: below it the grid overflows and must be scrolled. */
+    public static final double MIN_CELL_SIZE_PX = 22.0;
+
+    /** Below this cell size, in pixels, the block borders are thinned. */
+    private static final double THIN_BLOCKS_BELOW_PX = 30.0;
 
     private final CellView[][] cells;
 
@@ -32,6 +42,9 @@ public class GridView extends GridPane {
 
     /** Height of a block, in cells. */
     private final int blockHeight;
+
+    /** Size currently applied to every cell, in pixels. */
+    private double cellSize = -1;
 
     /**
      * Builds a new Sudoku grid with the given dimensions.
@@ -72,6 +85,65 @@ public class GridView extends GridPane {
         setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         getStylesheets().add(css);
         buildCells(w, h, css, onCellSelected);
+        applyCellSize(cellSizeFor(DEFAULT_GRID_SIZE_PX, DEFAULT_GRID_SIZE_PX));
+    }
+
+    /**
+     * Resizes the cells so that the grid fills the given area as much as possible.
+     * The cells stay square and between {@link #MIN_CELL_SIZE_PX} and
+     * {@link #MAX_CELL_SIZE_PX}: on a very large grid, the grid then exceeds the area.
+     *
+     * @param availableWidth  width of the area, in pixels
+     * @param availableHeight height of the area, in pixels
+     */
+    public void fitTo(double availableWidth, double availableHeight) {
+        if (availableWidth <= 0 || availableHeight <= 0) {
+            return;
+        }
+        applyCellSize(cellSizeFor(availableWidth, availableHeight));
+    }
+
+    /**
+     * Returns the size currently applied to every cell.
+     *
+     * @return width and height of a cell, in pixels
+     */
+    public double getCellSize() {
+        return cellSize;
+    }
+
+    /**
+     * Computes the size of a cell for the given area, rounded down to a whole pixel.
+     *
+     * @param availableWidth  width of the area, in pixels
+     * @param availableHeight height of the area, in pixels
+     * @return the cell size, between the minimum and the maximum
+     */
+    private double cellSizeFor(double availableWidth, double availableHeight) {
+        int columns = cells[0].length;
+        int rows = cells.length;
+        double fitting = Math.floor(Math.min(availableWidth / columns, availableHeight / rows));
+        return Math.max(MIN_CELL_SIZE_PX, Math.min(MAX_CELL_SIZE_PX, fitting));
+    }
+
+    /**
+     * Applies a size to every cell, with borders adapted to that size.
+     *
+     * @param size width and height of a cell, in pixels
+     */
+    private void applyCellSize(double size) {
+        if (size == cellSize) {
+            return;
+        }
+        cellSize = size;
+        String blockBorder = size < THIN_BLOCKS_BELOW_PX ? SMALL_BLOCK_BORDER : BLOCK_BORDER;
+        for (int row = 0; row < cells.length; row++) {
+            for (int column = 0; column < cells[row].length; column++) {
+                CellView cell = cells[row][column];
+                cell.setCellSize(size);
+                cell.setStyle(borderStyle(row, column, blockBorder));
+            }
+        }
     }
 
     /**
@@ -90,7 +162,8 @@ public class GridView extends GridPane {
     }
 
     /**
-     * Creates every cell, its border, its adaptive size and its click handler.
+     * Creates every cell and its click handler; sizes and borders are set by
+     * {@link #applyCellSize(double)}.
      *
      * @param w              width in cells
      * @param h              height in cells
@@ -99,17 +172,11 @@ public class GridView extends GridPane {
      */
     private void buildCells(int w, int h, String css, BiConsumer<Integer, Integer> onCellSelected) {
         int notesPerCell = Math.max(w, h);
-        double cellSize = Math.min(MAX_CELL_SIZE_PX, MAX_GRID_SIZE_PX / Math.max(w, h));
-        int fontSize = (int) Math.max(10, cellSize * 0.45);
 
         for (int row = 0; row < h; row++) {
             for (int column = 0; column < w; column++) {
                 CellView cellView = new CellView(notesPerCell, css);
                 cells[row][column] = cellView;
-
-                cellView.setMinSize(cellSize, cellSize);
-                cellView.setPrefSize(cellSize, cellSize);
-                cellView.setMaxSize(cellSize, cellSize);
 
                 int selectedRow = row;
                 int selectedColumn = column;
@@ -117,7 +184,6 @@ public class GridView extends GridPane {
                     selectCell(selectedRow, selectedColumn);
                     onCellSelected.accept(selectedRow, selectedColumn);
                 });
-                cellView.setStyle(borderStyle(row, column) + " -fx-font-size: " + fontSize + "px;");
                 add(cellView, column, row);
             }
         }
@@ -127,13 +193,14 @@ public class GridView extends GridPane {
      * Computes the border style of a cell: thick border at the top or on the left
      * when the cell starts a block (except on the grid edge), thin otherwise.
      *
-     * @param row    row of the cell
-     * @param column column of the cell
+     * @param row         row of the cell
+     * @param column      column of the cell
+     * @param blockBorder width of the border between two blocks
      * @return the CSS {@code -fx-border-width} declaration of the cell
      */
-    private String borderStyle(int row, int column) {
-        String top = (row % blockHeight == 0 && row != 0) ? BLOCK_BORDER : THIN_BORDER;
-        String left = (column % blockWidth == 0 && column != 0) ? BLOCK_BORDER : THIN_BORDER;
+    private String borderStyle(int row, int column, String blockBorder) {
+        String top = (row % blockHeight == 0 && row != 0) ? blockBorder : THIN_BORDER;
+        String left = (column % blockWidth == 0 && column != 0) ? blockBorder : THIN_BORDER;
         return "-fx-border-width: " + top + " 1px 1px " + left + ";";
     }
 

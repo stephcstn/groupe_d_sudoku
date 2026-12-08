@@ -18,10 +18,12 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.input.MouseButton;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.image.ImageView;
@@ -363,7 +365,8 @@ class CellViewTest {
         runOnJavaFxThread(() -> {
             FXMLLoader loader = new FXMLLoader(App.class.getResource("views/vue.fxml"));
             Parent root = loader.load();
-            GridView grid = (GridView) ((BorderPane) root.lookup("#centerPane")).getCenter();
+            ScrollPane gridScroll = (ScrollPane) ((BorderPane) root.lookup("#centerPane")).getCenter();
+        GridView grid = (GridView) ((StackPane) gridScroll.getContent()).getChildren().get(0);
             Button lockButton = (Button) root.lookup("#lockGridButton");
             Button clearButton = (Button) root.lookup("#clearButton");
             Button resetButton = (Button) root.lookup("#resetGridButton");
@@ -462,9 +465,45 @@ class CellViewTest {
         }
     }
 
+    @Test
+    void gridFitsTheAvailableSpaceWithinBounds() throws Exception {
+        runOnJavaFxThread(() -> {
+            GridView small = new GridView(9, 9, CSS);
+            small.fitTo(900, 450);
+            assertEquals(50.0, small.getCellSize());
+            assertEquals(50.0, small.getCellAt(4, 4).getPrefWidth());
+
+            small.fitTo(5000, 5000);
+            assertEquals(GridView.MAX_CELL_SIZE_PX, small.getCellSize());
+
+            GridView large = new GridView(64, 64, CSS);
+            large.fitTo(600, 600);
+            assertEquals(GridView.MIN_CELL_SIZE_PX, large.getCellSize());
+            return null;
+        });
+    }
+
+    @Test
+    void cellScalesItsFontsAndHidesUnreadableNotes() throws Exception {
+        runOnJavaFxThread(() -> {
+            CellView cell = new CellView(9, CSS);
+            cell.setCellSize(60);
+            assertTrue(cell.areNotesVisible());
+            assertEquals(60.0, cell.getPrefWidth());
+
+            CellView crowded = new CellView(16, CSS);
+            crowded.setCellSize(22);
+            assertFalse(crowded.areNotesVisible());
+            crowded.setCellSize(60);
+            assertTrue(crowded.areNotesVisible());
+            return null;
+        });
+    }
+
     private static FxmlUi loadFxmlUi() throws java.io.IOException {
         Parent root = new FXMLLoader(App.class.getResource("views/vue.fxml")).load();
-        GridView grid = (GridView) ((BorderPane) root.lookup("#centerPane")).getCenter();
+        ScrollPane gridScroll = (ScrollPane) ((BorderPane) root.lookup("#centerPane")).getCenter();
+        GridView grid = (GridView) ((StackPane) gridScroll.getContent()).getChildren().get(0);
         VBox padControls = (VBox) ((BorderPane) root.lookup("#rightPane")).getCenter();
         PadView pad = (PadView) padControls.getChildren().get(0);
         return new FxmlUi(root, grid, padControls, pad,

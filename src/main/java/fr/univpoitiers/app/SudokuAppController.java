@@ -15,10 +15,12 @@ import java.util.logging.Logger;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
+import javafx.geometry.Bounds;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -69,6 +71,12 @@ public class SudokuAppController {
 
     private SudokuCoreModel coreModel;
     private GridView gridView;
+
+    /** Scrollable area holding the grid: scrolling is only needed for very large grids. */
+    private ScrollPane gridScroll;
+
+    /** Free space kept around the grid, in pixels. */
+    private static final double GRID_MARGIN_PX = 8.0;
     private Image lockedIcon;
     private Image unlockedIcon;
 
@@ -95,6 +103,7 @@ public class SudokuAppController {
             }
         });
 
+        setupGridArea();
         setupGridSizeMenu();
         changeGridSize(9, 9);
 
@@ -124,6 +133,32 @@ public class SudokuAppController {
         }
     }
 
+    /**
+     * Places a scrollable area in the center of the view; the grid is resized
+     * every time the visible part of that area changes.
+     */
+    private void setupGridArea() {
+        gridScroll = new ScrollPane();
+        gridScroll.setFitToWidth(true);
+        gridScroll.setFitToHeight(true);
+        gridScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        gridScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        gridScroll.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
+        gridScroll.viewportBoundsProperty().addListener((observable, oldBounds, newBounds) -> fitGrid());
+        centerPane.setCenter(gridScroll);
+    }
+
+    /**
+     * Resizes the grid to the visible part of the scrollable area.
+     */
+    private void fitGrid() {
+        if (gridView != null) {
+            Bounds viewport = gridScroll.getViewportBounds();
+            gridView.fitTo(viewport.getWidth() - 2 * GRID_MARGIN_PX,
+                    viewport.getHeight() - 2 * GRID_MARGIN_PX);
+        }
+    }
+
     private void changeGridSize(int width, int height) {
         this.currentWidth = width;
         this.currentHeight = height;
@@ -137,7 +172,8 @@ public class SudokuAppController {
         URL cssUrl = Objects.requireNonNull(App.class.getResource(CSS_PATH),
                 "Feuille de style introuvable : " + CSS_PATH);
         gridView = new GridView(width, height, cssUrl.toExternalForm(), this::selectCell);
-        centerPane.setCenter(gridView);
+        gridScroll.setContent(new StackPane(gridView));
+        fitGrid();
 
         errorLabel.setText("");
         updateLockDisplay();
