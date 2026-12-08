@@ -4,42 +4,92 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.RadioButton?>
-<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.SplitMenuButton?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="689.0" prefWidth="878.0" styleClass="app-root" stylesheets="@../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="fr.univpoitiers.app.SudokuAppController">
+<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="689.0" prefWidth="878.0" styleClass="app-root" stylesheets="@../css/style.css" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="fr.univpoitiers.app.SudokuAppController">
    <right>
       <BorderPane fx:id="rightPane" prefHeight="200.0" prefWidth="200.0" BorderPane.alignment="CENTER">
          <top>
-            <CheckBox fx:id="notesMode" mnemonicParsing="false" text="NOTES" BorderPane.alignment="CENTER" />
+            <VBox spacing="5.0" BorderPane.alignment="CENTER">
+               <children>
+                  <HBox>
+                     <children>
+                        <CheckBox fx:id="notesMode" mnemonicParsing="false" text="NOTES" />
+                     </children>
+                  </HBox>
+                  <HBox>
+                     <children>
+                        <CheckBox fx:id="notesMode1" mnemonicParsing="false" text="DIAGONAL CONSTRAINT" />
+                     </children>
+                  </HBox>
+               </children>
+               <BorderPane.margin>
+                  <Insets left="15.0" />
+               </BorderPane.margin>
+            </VBox>
          </top>
          <center>
-            <VBox fx:id="padControls" alignment="CENTER" spacing="14.0" BorderPane.alignment="CENTER">
+            <VBox fx:id="padControls" alignment="TOP_CENTER" spacing="14.0" BorderPane.alignment="CENTER">
                <children>
-                  <Button fx:id="clearButton" mnemonicParsing="false" onAction="#clearSelectedCell" text="CLEAR" />
+                  <Region prefHeight="200.0" prefWidth="200.0" VBox.vgrow="ALWAYS" />
+                  <VBox spacing="15.0">
+                     <children>
+                        <HBox alignment="CENTER" spacing="15.0">
+                           <children>
+                              <TextField prefHeight="33.0" prefWidth="100.0" promptText="Cell value" />
+                              <Button mnemonicParsing="false" prefWidth="50.0" text="OK" />
+                           </children>
+                           <VBox.margin>
+                              <Insets bottom="20.0" />
+                           </VBox.margin>
+                        </HBox>
+                        <HBox alignment="CENTER">
+                           <children>
+                              <Button fx:id="clearButton" mnemonicParsing="false" onAction="#clearSelectedCell" text="CLEAR VALUE" />
+                           </children>
+                        </HBox>
+                        <HBox alignment="CENTER">
+                           <children>
+                              <Button fx:id="clearGrid" mnemonicParsing="false" onAction="#clearGrid" text="CLEAR ENTRIES" />
+                           </children>
+                        </HBox>
+                        <HBox alignment="CENTER">
+                           <children>
+                              <Button fx:id="resetGridButton" mnemonicParsing="false" onAction="#resetGrid" text="RESET GRID" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
+                  <Region prefHeight="200.0" prefWidth="200.0" />
+                  <VBox prefHeight="75.0" spacing="15.0">
+                     <children>
+                        <HBox alignment="CENTER" VBox.vgrow="ALWAYS">
+                           <children>
+                              <Button fx:id="clearGrid" mnemonicParsing="false" onAction="#clearGrid" text="CHECK" />
+                           </children>
+                        </HBox>
+                        <HBox alignment="CENTER">
+                           <children>
+                              <Button fx:id="resetGridButton" mnemonicParsing="false" onAction="#resetGrid" text="GENERATE" />
+                           </children>
+                        </HBox>
+                     </children>
+                  </VBox>
                </children>
                <padding>
                   <Insets bottom="12.0" left="8.0" right="8.0" top="12.0" />
                </padding>
             </VBox>
-         </center>
-         <bottom>
-            <HBox alignment="CENTER_RIGHT" BorderPane.alignment="CENTER_RIGHT">
-               <children>
-                  <Button fx:id="checkButton" mnemonicParsing="false" onAction="#onCheckButtonClick" text="CHECK" />
-                  <Button fx:id="resetGridButton" mnemonicParsing="false" onAction="#resetGrid" text="RESET GRID" />
-               </children>
-               <padding>
-                  <Insets bottom="12.0" left="8.0" right="12.0" top="12.0" />
-               </padding>
-            </HBox>
-         </bottom></BorderPane>
+         </center></BorderPane>
    </right>
    <left>
       <BorderPane prefHeight="200.0" prefWidth="200.0" BorderPane.alignment="CENTER">
@@ -64,11 +114,6 @@
                   <CheckBox fx:id="checkXWing" mnemonicParsing="false" text="X-wing" />
                   <CheckBox fx:id="checkYWing" mnemonicParsing="false" text="Y-wing" />
                   <CheckBox fx:id="checkSwordFish" mnemonicParsing="false" text="Sword-fish" />
-                  <Button fx:id="runAutoResolution" mnemonicParsing="false" onAction="#onAutoResolutionClick" text="RUN AUTO RESOLUTION">
-                     <VBox.margin>
-                        <Insets top="10.0" />
-                     </VBox.margin>
-                  </Button>
                </children>
                <opaqueInsets>
                   <Insets />
@@ -77,7 +122,14 @@
                   <Insets bottom="30.0" left="30.0" top="30.0" />
                </padding>
             </VBox>
-         </center></BorderPane>
+         </center>
+         <bottom>
+            <HBox alignment="CENTER" prefHeight="100.0" prefWidth="200.0" spacing="15.0" BorderPane.alignment="CENTER">
+               <children>
+                   <Button fx:id="lockGridButton" mnemonicParsing="false" onAction="#toggleGridLock" text="UNLOCK" />
+               </children>
+            </HBox>
+         </bottom></BorderPane>
    </left>
    <top>
       <BorderPane prefHeight="91.0" prefWidth="878.0" BorderPane.alignment="CENTER">
@@ -87,19 +139,7 @@
                   <Font name="System Bold Italic" size="84.0" />
                </font>
             </Label>
-         </center>
-         <left>
-            <VBox prefHeight="103.0" prefWidth="119.0" BorderPane.alignment="CENTER">
-               <children>
-                  <RadioButton fx:id="manualNoteMode" mnemonicParsing="false" selected="true" text="Manual Note">
-                     <toggleGroup>
-                        <ToggleGroup fx:id="groupeModes" />
-                     </toggleGroup>
-                  </RadioButton>
-                  <RadioButton fx:id="autoNoteMode" mnemonicParsing="false" text="Automatic Note" toggleGroup="$groupeModes" />
-               </children>
-            </VBox>
-         </left></BorderPane>
+         </center></BorderPane>
    </top>
    <bottom>
       <BorderPane prefHeight="57.0" prefWidth="878.0" BorderPane.alignment="CENTER">
@@ -109,32 +149,45 @@
    </bottom>
    <center>
        <BorderPane fx:id="centerPane" prefHeight="358.0" prefWidth="549.0" BorderPane.alignment="CENTER">
-          <top>
-             <HBox alignment="CENTER_LEFT" BorderPane.alignment="CENTER_LEFT">
-                <children>
-                   <ImageView fx:id="lockIcon" fitHeight="36.0" fitWidth="36.0" preserveRatio="true">
-                      <image>
-                         <Image url="@../images/Cadenas-ouvert-vert.png" />
-                      </image>
-                   </ImageView>
-                </children>
-                <padding>
-                   <Insets bottom="6.0" left="8.0" right="8.0" top="6.0" />
-                </padding>
-             </HBox>
-          </top>
           <bottom>
-             <HBox alignment="CENTER_RIGHT" BorderPane.alignment="CENTER_RIGHT">
+             <HBox alignment="CENTER_RIGHT" prefHeight="50.0" BorderPane.alignment="CENTER">
                 <children>
-                  <Button fx:id="clearGrid" mnemonicParsing="false" onAction="#clearGrid" text="CLEAR ENTRIES" />
-                  <Button fx:id="generateButton" mnemonicParsing="false" onAction="#onGenerateClick" text="GENERATE" />
-                   <Button fx:id="lockGridButton" mnemonicParsing="false" onAction="#toggleGridLock" text="UNLOCK" />
+                  <Region prefWidth="75.0" HBox.hgrow="ALWAYS" />
+                  <Button fx:id="runAutoResolution" mnemonicParsing="false" onAction="#onAutoResolutionClick" text="SOLVE" />
+                  <Region HBox.hgrow="ALWAYS" />
                 </children>
                 <padding>
                    <Insets bottom="8.0" left="8.0" right="8.0" top="6.0" />
                 </padding>
              </HBox>
           </bottom>
+         <top>
+            <HBox prefHeight="20.0" prefWidth="200.0" BorderPane.alignment="CENTER">
+               <children>
+                  <ImageView fx:id="lockIcon" fitHeight="20.0" fitWidth="20.0" preserveRatio="true">
+                     <image>
+                        <Image url="@../images/Cadenas-ouvert-vert.png" />
+                     </image>
+                  </ImageView>
+                  <Region prefHeight="200.0" prefWidth="200.0" HBox.hgrow="ALWAYS" />
+                  <HBox alignment="CENTER_RIGHT" prefHeight="100.0" prefWidth="200.0">
+                     <children>
+                        <SplitMenuButton mnemonicParsing="false" text="Grid size">
+                          <items>
+                            <MenuItem mnemonicParsing="false" text="3x3" />
+                            <MenuItem mnemonicParsing="false" text="9x9" />
+                              <MenuItem mnemonicParsing="false" text="16x16" />
+                              <MenuItem mnemonicParsing="false" text="25x25" />
+                              <MenuItem mnemonicParsing="false" text="36x36" />
+                              <MenuItem mnemonicParsing="false" text="49x49" />
+                              <MenuItem mnemonicParsing="false" text="64x64" />
+                          </items>
+                        </SplitMenuButton>
+                     </children>
+                  </HBox>
+               </children>
+            </HBox>
+         </top>
        </BorderPane>
    </center>
 </BorderPane>

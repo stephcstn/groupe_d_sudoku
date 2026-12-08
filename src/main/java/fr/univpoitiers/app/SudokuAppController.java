@@ -367,9 +367,6 @@ public class SudokuAppController {
         Observable[] dependencies = allCheckBoxes.stream()
                 .map(CheckBox::selectedProperty)
                 .toArray(Observable[]::new);
-        runAutoResolution.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> allCheckBoxes.stream().noneMatch(CheckBox::isSelected),
-                dependencies));
     }
 
     /**
@@ -463,6 +460,7 @@ public class SudokuAppController {
         if (checkSwordFish.isSelected()) selected.add(8);
         if (checkXWing.isSelected()) selected.add(9);
         if (checkYWing.isSelected()) selected.add(10);
+        selected.add(11);
 
         return selected.stream().mapToInt(Integer::intValue).toArray();
     }
