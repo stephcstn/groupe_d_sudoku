@@ -4,6 +4,8 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
@@ -85,7 +87,19 @@
                   <Font name="System Bold Italic" size="84.0" />
                </font>
             </Label>
-         </center></BorderPane>
+         </center>
+         <left>
+            <VBox prefHeight="103.0" prefWidth="119.0" BorderPane.alignment="CENTER">
+               <children>
+                  <RadioButton fx:id="manualNoteMode" mnemonicParsing="false" selected="true" text="Manual Note">
+                     <toggleGroup>
+                        <ToggleGroup fx:id="groupeModes" />
+                     </toggleGroup>
+                  </RadioButton>
+                  <RadioButton fx:id="autoNoteMode" mnemonicParsing="false" text="Automatic Note" toggleGroup="$groupeModes" />
+               </children>
+            </VBox>
+         </left></BorderPane>
    </top>
    <bottom>
       <BorderPane prefHeight="57.0" prefWidth="878.0" BorderPane.alignment="CENTER">

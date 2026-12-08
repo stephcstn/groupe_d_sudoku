@@ -256,6 +256,27 @@ public class SudokuCoreModel {
     }
 
     /**
+     * Recomputes the notes of every empty cell: a digit is noted if it can still be placed
+     * without conflict on the row, the column and the block. Filled cells are left untouched.
+     */
+    public void updateAllNotes() {
+        Grid grid = requireGrid();
+        int maxDigit = Math.max(grid.getWidth(), grid.getHeight());
+        int totalCells = grid.getWidth() * grid.getHeight();
+        for (int pos = 0; pos < totalCells; pos++) {
+            if (grid.getNumber(pos) != 0) {
+                continue;
+            }
+            grid.clearNotes(pos);
+            for (int digit = 1; digit <= maxDigit; digit++) {
+                if (grid.checkValidValues(pos, digit)) {
+                    grid.setNote(pos, digit);
+                }
+            }
+        }
+    }
+
+    /**
      * Converts a 1D cell index into a two-element array containing {@code [row, column]}.
      *
      * @param pos the 1D index of the cell

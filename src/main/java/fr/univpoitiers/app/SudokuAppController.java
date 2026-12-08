@@ -18,6 +18,7 @@ import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.RadioButton;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
@@ -62,6 +63,7 @@ public class SudokuAppController {
 
     @FXML private Button runAutoResolution;
     @FXML private CheckBox notesMode;
+    @FXML private RadioButton autoNoteMode;
     @FXML private VBox padControls;
     @FXML private Button lockGridButton;
     @FXML private ImageView lockIcon;
@@ -100,6 +102,16 @@ public class SudokuAppController {
         notesMode.selectedProperty().addListener((observable, oldValue, newValue) -> {
             if (hasSelection()) {
                 refreshCell(selectedRow, selectedColumn);
+            }
+        });
+
+        // En mode automatique, les notes sont calculées : la saisie manuelle des notes est bloquée.
+        notesMode.disableProperty().bind(autoNoteMode.selectedProperty());
+        autoNoteMode.selectedProperty().addListener((observable, oldValue, newValue) -> {
+            if (Boolean.TRUE.equals(newValue)) {
+                notesMode.setSelected(false);
+                coreModel.updateAllNotes();
+                refreshAllCells();
             }
         });
 
@@ -149,6 +161,11 @@ public class SudokuAppController {
             }
             gridView.clearErrors();
             errorLabel.setText("");
+            if (autoNoteMode.isSelected()) {
+                coreModel.updateAllNotes();
+                refreshAllCells();
+                return;
+            }
         }
         refreshCell(selectedRow, selectedColumn);
     }
@@ -169,6 +186,11 @@ public class SudokuAppController {
             }
             gridView.clearErrors();
             errorLabel.setText("");
+            if (autoNoteMode.isSelected()) {
+                coreModel.updateAllNotes();
+                refreshAllCells();
+                return;
+            }
         }
         refreshCell(selectedRow, selectedColumn);
     }
@@ -181,6 +203,7 @@ public class SudokuAppController {
         coreModel.resetGrid();
         gridView.clearErrors();
         errorLabel.setText("");
+        updateNotesIfAuto();
         refreshAllCells();
         updateLockDisplay();
     }
@@ -227,6 +250,16 @@ public class SudokuAppController {
             return null;
         }
         return new Image(url.toExternalForm());
+    }
+
+    /**
+     * Recomputes the notes of every empty cell when the automatic notes mode is on.
+     * The caller is responsible for refreshing the display.
+     */
+    private void updateNotesIfAuto() {
+        if (autoNoteMode.isSelected()) {
+            coreModel.updateAllNotes();
+        }
     }
 
     /**
@@ -390,6 +423,7 @@ public class SudokuAppController {
         coreModel.generateGrid(30);
         gridView.clearErrors();
         errorLabel.setText("");
+        updateNotesIfAuto();
         refreshAllCells();
         updateLockDisplay();
     }
@@ -402,6 +436,7 @@ public class SudokuAppController {
         coreModel.clearGrid();
         gridView.clearErrors();
         errorLabel.setText("");
+        updateNotesIfAuto();
         refreshAllCells();
         updateLockDisplay();
     }
@@ -442,6 +477,7 @@ public class SudokuAppController {
         int[] rules = getSelectedRules();
         boolean solved = coreModel.solve(rules);
 
+        updateNotesIfAuto();
         refreshAllCells();
         updateLockDisplay();
 
