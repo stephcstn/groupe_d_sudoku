@@ -5,8 +5,10 @@
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.MenuItem?>
+<?import javafx.scene.control.RadioButton?>
 <?import javafx.scene.control.SplitMenuButton?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
@@ -24,6 +26,16 @@
                   <HBox>
                      <children>
                         <CheckBox fx:id="notesMode" mnemonicParsing="false" text="NOTES" />
+                     </children>
+                  </HBox>
+                  <HBox spacing="10.0">
+                     <children>
+                        <RadioButton fx:id="manualNoteMode" mnemonicParsing="false" selected="true" text="Manual Note">
+                           <toggleGroup>
+                              <ToggleGroup fx:id="groupeModes" />
+                           </toggleGroup>
+                        </RadioButton>
+                        <RadioButton fx:id="autoNoteMode" mnemonicParsing="false" text="Automatic Note" toggleGroup="$groupeModes" />
                      </children>
                   </HBox>
                   <HBox>
@@ -74,12 +86,12 @@
                      <children>
                         <HBox alignment="CENTER" VBox.vgrow="ALWAYS">
                            <children>
-                              <Button fx:id="clearGrid" mnemonicParsing="false" onAction="#clearGrid" text="CHECK" />
+                              <Button fx:id="checkButton" mnemonicParsing="false" onAction="#onCheckButtonClick" text="CHECK" />
                            </children>
                         </HBox>
                         <HBox alignment="CENTER">
                            <children>
-                              <Button fx:id="resetGridButton" mnemonicParsing="false" onAction="#resetGrid" text="GENERATE" />
+                              <Button fx:id="generateButton" mnemonicParsing="false" onAction="#onGenerateClick" text="GENERATE" />
                            </children>
                         </HBox>
                      </children>

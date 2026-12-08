@@ -408,6 +408,24 @@ class CellViewTest {
     }
 
     @Test
+    void lockedStateTogglesTheLockedStyleClass() throws Exception {
+        runOnJavaFxThread(() -> {
+            CellView cell = new CellView(9, CSS);
+
+            cell.setLocked(true);
+            cell.setLocked(true);
+            assertTrue(cell.isLocked());
+            assertEquals(1, cell.getStyleClass().stream()
+                    .filter(CellView.LOCKED_STYLE_CLASS::equals).count());
+
+            cell.setLocked(false);
+            assertFalse(cell.isLocked());
+            assertFalse(cell.getStyleClass().contains(CellView.LOCKED_STYLE_CLASS));
+            return null;
+        });
+    }
+
+    @Test
     void gridUsesWidthForColumnsAndHeightForRows() throws Exception {
         runOnJavaFxThread(() -> {
             GridView grid = new GridView(3, 5, CSS);

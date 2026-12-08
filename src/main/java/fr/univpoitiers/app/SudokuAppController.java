@@ -218,6 +218,7 @@ public class SudokuAppController {
         } else {
             coreModel.lockFilledCells();
         }
+        refreshAllCells();
         updateLockDisplay();
     }
 
@@ -295,6 +296,7 @@ public class SudokuAppController {
         boolean notesOnly = notesMode.isSelected() && row == selectedRow && column == selectedColumn;
         boolean showNotes = notesOnly || value == 0;
         cellView.setValue(notesOnly ? 0 : value);
+        cellView.setLocked(coreModel.isCellLocked(column, row));
         cellView.setNotes(showNotes ? visibleNotes(row, column) : Set.of());
     }
 

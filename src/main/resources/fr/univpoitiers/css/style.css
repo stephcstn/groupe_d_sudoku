@@ -67,6 +67,15 @@
     -fx-background-color: #efe7dd;
 }
 
+/* Cellule verrouillée (indice de départ) : grisée */
+.cell-view.locked {
+    -fx-background-color: #d9d4ce;
+}
+
+.cell-view.locked .cell-value {
+    -fx-text-fill: #6b625b;
+}
+
 .cell-view.selected {
     -fx-background-color: #e6c6bd;
 }

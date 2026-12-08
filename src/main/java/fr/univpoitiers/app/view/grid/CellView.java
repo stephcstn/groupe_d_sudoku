@@ -46,6 +46,9 @@ public class CellView extends StackPane {
     /** CSS class applied to the cells with an error. */
     static final String ERROR_STYLE_CLASS = "error";
 
+    /** CSS class applied to the locked cells (initial clues). */
+    static final String LOCKED_STYLE_CLASS = "locked";
+
     /** Label of the final value; empty when the cell has no value. */
     private final Label finalValue;
 
@@ -55,6 +58,7 @@ public class CellView extends StackPane {
     private boolean selected;
     private boolean highlighted;
     private boolean error;
+    private boolean locked;
 
     /**
      * Creates a cell showing the requested number of note slots.
@@ -250,5 +254,24 @@ public class CellView extends StackPane {
     public void setError(boolean error) {
         this.error = error;
         setStyleClassPresent(ERROR_STYLE_CLASS, error);
+    }
+
+    /**
+     * Changes the visual locked state of the cell: a locked cell is greyed out.
+     *
+     * @param locked true if the cell is locked and can no longer be modified
+     */
+    public void setLocked(boolean locked) {
+        this.locked = locked;
+        setStyleClassPresent(LOCKED_STYLE_CLASS, locked);
+    }
+
+    /**
+     * Tells whether the cell is displayed as locked.
+     *
+     * @return true if the cell is locked
+     */
+    public boolean isLocked() {
+        return locked;
     }
 }
