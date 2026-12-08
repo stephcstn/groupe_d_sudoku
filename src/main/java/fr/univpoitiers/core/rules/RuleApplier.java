@@ -33,7 +33,7 @@ public interface RuleApplier {
 	 * @param listOfValues list of domain values to update
 	 * @param cellIndex cell belonging to the block processing
 	 */
-	private static void listOfValuesBlock(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
+	static void listOfValuesBlock(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
 		int startBlockIndex = grid.getBlockIndex(cellIndex);
 		// Iterating line by line 2 times more after the first
 		for (int i = startBlockIndex; i <= startBlockIndex + grid.getHeight() * 2; i += grid.getHeight()) {
@@ -54,7 +54,7 @@ public interface RuleApplier {
 	 * @param listOfValues list of domain values to update
 	 * @param cellIndex cell belonging to the row processing
 	 */
-	private static void listOfValuesRow(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
+	static void listOfValuesRow(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
 		int startRowIndex = grid.getStartRowIndex(cellIndex);
 		for (int i = startRowIndex; i < startRowIndex + grid.getWidth(); i++) {
 			int cellValue = grid.getNumber(i);
@@ -72,7 +72,7 @@ public interface RuleApplier {
 	 * @param listOfValues list of domain values to update
 	 * @param cellIndex cell belonging to the column processing
 	 */
-	private static void listOfValuesColumn(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
+	static void listOfValuesColumn(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
 		int startColumnIndex = grid.getColumnIndex(cellIndex);
 		for (int i = startColumnIndex; i <= startColumnIndex + (grid.getHeight() - 1) * grid.getHeight(); i += grid.getHeight()) {
 			int cellValue = grid.getNumber(i);

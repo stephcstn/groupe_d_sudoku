@@ -17,7 +17,7 @@
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.text.Font?>
 
-<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="689.0" prefWidth="878.0" styleClass="app-root" stylesheets="@../css/style.css" xmlns="http://javafx.com/javafx/26" xmlns:fx="http://javafx.com/fxml/1" fx:controller="fr.univpoitiers.app.SudokuAppController">
+<BorderPane maxHeight="-Infinity" maxWidth="-Infinity" minHeight="-Infinity" minWidth="-Infinity" prefHeight="689.0" prefWidth="878.0" styleClass="app-root" stylesheets="@../css/style.css" xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="fr.univpoitiers.app.SudokuAppController">
    <right>
       <BorderPane fx:id="rightPane" prefHeight="200.0" prefWidth="200.0" BorderPane.alignment="CENTER">
          <top>
@@ -176,13 +176,7 @@
          <top>
             <HBox prefHeight="20.0" prefWidth="200.0" BorderPane.alignment="CENTER">
                <children>
-                  <ImageView fx:id="lockIcon" fitHeight="20.0" fitWidth="20.0" preserveRatio="true">
-                     <image>
-                        <Image url="@../images/Cadenas-ouvert-vert.png" />
-                     </image>
-                  </ImageView>
-                  <Region prefHeight="200.0" prefWidth="200.0" HBox.hgrow="ALWAYS" />
-                  <HBox alignment="CENTER_RIGHT" prefHeight="100.0" prefWidth="200.0">
+                  <HBox alignment="CENTER_RIGHT" prefHeight="100.0">
                      <children>
                         <SplitMenuButton fx:id="gridSize" mnemonicParsing="false" text="GRID SIZE">
                           <items>
@@ -192,8 +186,14 @@
                               <MenuItem mnemonicParsing="false" text="25x25" />
                           </items>
                         </SplitMenuButton>
+                        <Region prefHeight="200.0" prefWidth="15.0" HBox.hgrow="ALWAYS" />
                      </children>
                   </HBox>
+                  <ImageView fx:id="lockIcon" fitHeight="20.0" fitWidth="20.0" preserveRatio="true">
+                     <image>
+                        <Image url="@../images/Cadenas-ouvert-vert.png" />
+                     </image>
+                  </ImageView>
                </children>
             </HBox>
          </top>
