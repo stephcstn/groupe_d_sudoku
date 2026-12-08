@@ -1,10 +1,10 @@
-
 package fr.univpoitiers.app.view.grid;
 
 import java.util.Objects;
 import java.util.function.BiConsumer;
 import javafx.geometry.Pos;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.Region;
 
 /**
  * Displays a Sudoku grid by creating a view for each cell.
@@ -21,6 +21,9 @@ public class GridView extends GridPane {
 
     private static final String THIN_BORDER = "1px";
     private static final String BLOCK_BORDER = "3px";
+
+    private static final double MAX_GRID_SIZE_PX = 450.0;
+    private static final double MAX_CELL_SIZE_PX = 50.0;
 
     private final CellView[][] cells;
 
@@ -66,6 +69,7 @@ public class GridView extends GridPane {
         this.cells = new CellView[h][w];
 
         setAlignment(Pos.CENTER);
+        setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         getStylesheets().add(css);
         buildCells(w, h, css, onCellSelected);
     }
@@ -86,7 +90,7 @@ public class GridView extends GridPane {
     }
 
     /**
-     * Creates every cell, its border and its click handler.
+     * Creates every cell, its border, its adaptive size and its click handler.
      *
      * @param w              width in cells
      * @param h              height in cells
@@ -95,10 +99,17 @@ public class GridView extends GridPane {
      */
     private void buildCells(int w, int h, String css, BiConsumer<Integer, Integer> onCellSelected) {
         int notesPerCell = Math.max(w, h);
+        double cellSize = Math.min(MAX_CELL_SIZE_PX, MAX_GRID_SIZE_PX / Math.max(w, h));
+        int fontSize = (int) Math.max(10, cellSize * 0.45);
+
         for (int row = 0; row < h; row++) {
             for (int column = 0; column < w; column++) {
                 CellView cellView = new CellView(notesPerCell, css);
                 cells[row][column] = cellView;
+
+                cellView.setMinSize(cellSize, cellSize);
+                cellView.setPrefSize(cellSize, cellSize);
+                cellView.setMaxSize(cellSize, cellSize);
 
                 int selectedRow = row;
                 int selectedColumn = column;
@@ -106,7 +117,7 @@ public class GridView extends GridPane {
                     selectCell(selectedRow, selectedColumn);
                     onCellSelected.accept(selectedRow, selectedColumn);
                 });
-                cellView.setStyle(borderStyle(row, column));
+                cellView.setStyle(borderStyle(row, column) + " -fx-font-size: " + fontSize + "px;");
                 add(cellView, column, row);
             }
         }

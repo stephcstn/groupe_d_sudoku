@@ -15,10 +15,7 @@ import java.util.logging.Logger;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.Label;
-import javafx.scene.control.RadioButton;
+import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
@@ -32,9 +29,9 @@ public class SudokuAppController {
 
     private static final Logger LOGGER = Logger.getLogger(SudokuAppController.class.getName());
 
-    private static final int GRID_WIDTH = 9;
-    private static final int GRID_HEIGHT = 9;
-    private static final int MAX_DIGIT = Math.max(GRID_WIDTH, GRID_HEIGHT);
+    private int currentWidth = 9;
+    private int currentHeight = 9;
+    private int maxDigit = 9;
 
     private static final String CSS_PATH = "css/style.css";
     private static final String LOCKED_ICON_PATH = "images/Cadenas-ferme-rouge.png";
@@ -61,6 +58,7 @@ public class SudokuAppController {
     @FXML private CheckBox checkXWing;
     @FXML private CheckBox checkSwordFish;
 
+    @FXML private SplitMenuButton gridSize;
     @FXML private Button runAutoResolution;
     @FXML private CheckBox notesMode;
     @FXML private RadioButton autoNoteMode;
@@ -87,14 +85,6 @@ public class SudokuAppController {
     @FXML
     public void initialize() {
         coreModel = new SudokuCoreModel();
-        coreModel.createGrid(GRID_WIDTH, GRID_HEIGHT);
-
-        URL cssUrl = Objects.requireNonNull(App.class.getResource(CSS_PATH),
-                "Feuille de style introuvable : " + CSS_PATH);
-        gridView = new GridView(GRID_WIDTH, GRID_HEIGHT, cssUrl.toExternalForm(), this::selectCell);
-        centerPane.setCenter(gridView);
-
-        padControls.getChildren().add(0, new PadView(MAX_DIGIT, this::handleDigit));
 
         lockedIcon = loadIcon(LOCKED_ICON_PATH);
         unlockedIcon = loadIcon(UNLOCKED_ICON_PATH);
@@ -104,6 +94,9 @@ public class SudokuAppController {
                 refreshCell(selectedRow, selectedColumn);
             }
         });
+
+        setupGridSizeMenu();
+        changeGridSize(9, 9);
 
         // En mode automatique, les notes sont calculées : la saisie manuelle des notes est bloquée.
         notesMode.disableProperty().bind(autoNoteMode.selectedProperty());
@@ -116,6 +109,37 @@ public class SudokuAppController {
         });
 
         setupRuleSelection();
+        updateLockDisplay();
+    }
+
+    private void setupGridSizeMenu() {
+        // Si les MenuItem sont déjà dans le FXML, on parcourt gridSize.getItems()
+        for (MenuItem item : gridSize.getItems()) {
+            item.setOnAction(event -> {
+                String[] parts = item.getText().toLowerCase().split("x");
+                int width = Integer.parseInt(parts[0].trim());
+                int height = Integer.parseInt(parts[1].trim());
+                changeGridSize(width, height);
+            });
+        }
+    }
+
+    private void changeGridSize(int width, int height) {
+        this.currentWidth = width;
+        this.currentHeight = height;
+        this.maxDigit = Math.max(width, height);
+        this.selectedRow = -1;
+        this.selectedColumn = -1;
+
+        gridSize.setText(width + "x" + height);
+        coreModel.createGrid(width, height);
+
+        URL cssUrl = Objects.requireNonNull(App.class.getResource(CSS_PATH),
+                "Feuille de style introuvable : " + CSS_PATH);
+        gridView = new GridView(width, height, cssUrl.toExternalForm(), this::selectCell);
+        centerPane.setCenter(gridView);
+
+        errorLabel.setText("");
         updateLockDisplay();
     }
 
@@ -276,8 +300,8 @@ public class SudokuAppController {
      * Refreshes the display of every cell of the grid.
      */
     private void refreshAllCells() {
-        for (int row = 0; row < GRID_HEIGHT; row++) {
-            for (int column = 0; column < GRID_WIDTH; column++) {
+        for (int row = 0; row < currentHeight; row++) {
+            for (int column = 0; column < currentWidth; column++) {
                 refreshCell(row, column);
             }
         }
@@ -309,7 +333,7 @@ public class SudokuAppController {
      */
     private Set<Integer> visibleNotes(int row, int column) {
         Set<Integer> visible = new HashSet<>();
-        for (int digit = 1; digit <= MAX_DIGIT; digit++) {
+        for (int digit = 1; digit <= maxDigit; digit++) {
             if (coreModel.getNote(digit, column, row)) {
                 visible.add(digit);
             }
@@ -419,7 +443,8 @@ public class SudokuAppController {
      */
     @FXML
     private void onGenerateClick() {
-        coreModel.generateGrid(30);
+        int emptyCells = (int) (currentWidth * currentHeight * 0.45);
+        coreModel.generateGrid(emptyCells);
         gridView.clearErrors();
         errorLabel.setText("");
         updateNotesIfAuto();
