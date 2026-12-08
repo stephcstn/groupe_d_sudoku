@@ -23,12 +23,7 @@
          <top>
             <VBox spacing="5.0" BorderPane.alignment="CENTER">
                <children>
-                  <HBox>
-                     <children>
-                        <CheckBox fx:id="notesMode" mnemonicParsing="false" text="NOTES" />
-                     </children>
-                  </HBox>
-                  <HBox spacing="10.0">
+                  <VBox spacing="5.0">
                      <children>
                         <RadioButton fx:id="manualNoteMode" mnemonicParsing="false" selected="true" text="Manual Note">
                            <toggleGroup>
@@ -36,6 +31,14 @@
                            </toggleGroup>
                         </RadioButton>
                         <RadioButton fx:id="autoNoteMode" mnemonicParsing="false" text="Automatic Note" toggleGroup="$groupeModes" />
+                     </children>
+                     <VBox.margin>
+                        <Insets bottom="5.0" />
+                     </VBox.margin>
+                  </VBox>
+                  <HBox>
+                     <children>
+                        <CheckBox fx:id="notesMode" mnemonicParsing="false" text="NOTES" />
                      </children>
                   </HBox>
                   <HBox>
@@ -57,8 +60,8 @@
                      <children>
                         <HBox alignment="CENTER" spacing="15.0">
                            <children>
-                              <TextField prefHeight="33.0" prefWidth="100.0" promptText="Cell value" />
-                              <Button mnemonicParsing="false" prefWidth="50.0" text="OK" />
+                              <TextField fx:id="fieldValue" prefHeight="33.0" prefWidth="100.0" promptText="Cell value" />
+                              <Button fx:id="confirmValue" mnemonicParsing="false" onAction="#onConfirmValue" prefWidth="50.0" text="OK" />
                            </children>
                            <VBox.margin>
                               <Insets bottom="20.0" />
@@ -176,13 +179,7 @@
          <top>
             <HBox prefHeight="20.0" prefWidth="200.0" BorderPane.alignment="CENTER">
                <children>
-                  <ImageView fx:id="lockIcon" fitHeight="20.0" fitWidth="20.0" preserveRatio="true">
-                     <image>
-                        <Image url="@../images/Cadenas-ouvert-vert.png" />
-                     </image>
-                  </ImageView>
-                  <Region prefHeight="200.0" prefWidth="200.0" HBox.hgrow="ALWAYS" />
-                  <HBox alignment="CENTER_RIGHT" prefHeight="100.0" prefWidth="200.0">
+                  <HBox alignment="CENTER_RIGHT">
                      <children>
                         <SplitMenuButton mnemonicParsing="false" text="Grid size">
                           <items>
@@ -197,6 +194,12 @@
                         </SplitMenuButton>
                      </children>
                   </HBox>
+                  <Region prefHeight="200.0" prefWidth="15.0" />
+                  <ImageView fx:id="lockIcon" fitHeight="20.0" fitWidth="20.0" preserveRatio="true">
+                     <image>
+                        <Image url="@../images/Cadenas-ouvert-vert.png" />
+                     </image>
+                  </ImageView>
                </children>
             </HBox>
          </top>
