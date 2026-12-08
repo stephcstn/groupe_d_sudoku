@@ -163,7 +163,7 @@ public class Solver implements RuleApplier {
 				executionStack.stack(clonedGridToStack, bet);
 				// Then update the current grid & back in solving
 				backState.getItem1().addNumber(bet.getPos(), bet.getCurrent());
-				grid = backState.getItem1();
+                grid.copyFrom(backState.getItem1());
 				ruleApplierIndex = 0;
 			}
 			try {

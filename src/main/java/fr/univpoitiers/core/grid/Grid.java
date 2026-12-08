@@ -54,6 +54,13 @@ public class Grid {
         }
     }
 
+    public void copyFrom(Grid other) {
+        for (int i = 0; i < this.cells.length; i++) {
+            this.cells[i] = new Cell(other.cells[i]);
+        }
+        this.availableCells = new ArrayList<>(other.availableCells);
+    }
+
     /**
      * Calculates the zero-based row index for a given 1D cell position.
      *
