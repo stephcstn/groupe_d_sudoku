@@ -454,4 +454,28 @@ class GridTest {
         grid9x9.addNumber(0, 9);
         assertNotEquals(grid9x9.getNumber(0), clonedGrid.getNumber(0), "Le clone doit être indépendant en mémoire");
     }
+
+    @Test
+    @DisplayName("Diagonal constraint: detects conflicts on main diagonal and anti-diagonal when enabled")
+    void checkDiagonal_whenEnabled_shouldEnforceUniquenessOnDiagonals() {
+        Grid diagGrid = new Grid(9, 9);
+        assertFalse(diagGrid.isDiagonal());
+
+        diagGrid.addNumber(0, 5); // (0,0) on main diagonal
+        assertTrue(diagGrid.checkValidValues(40, 5), "Allowed when diagonal mode is off");
+
+        diagGrid.setDiagonal(true);
+        assertFalse(diagGrid.checkDiagonal(40, 5));
+        assertFalse(diagGrid.checkValidValues(40, 5), "Conflict on main diagonal (4,4)");
+        assertTrue(diagGrid.checkValidValues(1, 5), "No conflict outside diagonals");
+
+        diagGrid.addNumber(8, 3); // (8,0) on anti-diagonal
+        assertFalse(diagGrid.checkDiagonal(16, 3));
+        assertFalse(diagGrid.checkValidValues(16, 3), "Conflict on anti-diagonal (7,1)");
+
+        // Copy constructor preserves diagonal flag
+        Grid copy = new Grid(diagGrid);
+        assertTrue(copy.isDiagonal());
+        assertFalse(copy.checkValidValues(40, 5));
+    }
 }

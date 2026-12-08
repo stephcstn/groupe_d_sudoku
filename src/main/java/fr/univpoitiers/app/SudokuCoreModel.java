@@ -283,5 +283,22 @@ public class SudokuCoreModel {
         return true;
     }
 
+    /**
+     * Enables or disables the diagonal Sudoku mode on the current grid.
+     *
+     * @param enabled true to activate diagonal constraints, false for standard Sudoku
+     */
+    public void setDiagonalMode(boolean enabled) {
+        requireGrid().setDiagonal(enabled);
+    }
 
+    /**
+     * Tells whether diagonal Sudoku mode is currently active.
+     *
+     * @return true if diagonal constraints are active
+     */
+    public boolean isDiagonalMode() {
+        return requireGrid().isDiagonal();
+    }
+    
 }
