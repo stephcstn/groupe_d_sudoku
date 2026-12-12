@@ -1,7 +1,11 @@
 package fr.univpoitiers.core.rules;
 
 import fr.univpoitiers.core.grid.Grid;
+import fr.univpoitiers.core.solver.Bet;
+import fr.univpoitiers.core.solver.Solver;
 import org.junit.jupiter.api.*;
+
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -926,7 +930,7 @@ class RuleApplierTest {
     @DisplayName("FirstNaive")
     class FirstNaiveTests {
 
-        /** Fills the grid from 81 digits (0 = empty). */
+        /** Fills the 9x9 grid from 81 digits (0 = empty). */
         private void load(String digits) {
             for (int p = 0; p < 81; p++) {
                 int v = digits.charAt(p) - '0';
@@ -944,13 +948,46 @@ class RuleApplierTest {
         }
 
         @Test
-        @DisplayName("Solves a classic puzzle and keeps the given clues")
-        void firstNaive_solvesPuzzle() {
+        @DisplayName("Places a single value on the most constrained cell (MRV) and updates Bet")
+        void firstNaive_placesSingleMRVValueAndFillsBet() {
+            // Row 0 has 1..8 in columns 0..7 -> cell (0,8) has only 1 valid choice (9)
+            for (int col = 0; col < 8; col++) {
+                grid.addNumber(pos(0, col), col + 1);
+            }
+            Bet bet = new Bet();
+
+            assertTrue(RuleApplier.FirstNaive(grid, bet));
+            assertEquals(pos(0, 8), bet.getPos());
+            assertEquals(9, bet.getCurrent());
+            assertTrue(bet.getNextChoices().isEmpty());
+            assertEquals(9, grid.getNumber(pos(0, 8)));
+
+            // Only one cell should have been modified
+            assertEquals(0, grid.getNumber(pos(1, 0)));
+        }
+
+        @Test
+        @DisplayName("Empty grid: picks cell 0, places 1, and stores 2..9 in Bet.nextChoices")
+        void firstNaive_emptyGrid_setsFirstCellAndNextChoices() {
+            Bet bet = new Bet();
+
+            assertTrue(RuleApplier.FirstNaive(grid, bet));
+            assertEquals(0, bet.getPos());
+            assertEquals(1, bet.getCurrent());
+            assertEquals(List.of(2, 3, 4, 5, 6, 7, 8, 9), bet.getNextChoices());
+            assertEquals(1, grid.getNumber(0));
+            assertEquals(0, grid.getNumber(1));
+        }
+
+        @Test
+        @DisplayName("Solves a complete puzzle when integrated in Solver with rule 11")
+        void firstNaive_solvesPuzzleViaSolver() {
             String puzzle = "530070000600195000098000060800060003400803001700020006060000280000419005000080079";
             String solution = "534678912672195348198342567859761423426853791713924856961537284287419635345286179";
             load(puzzle);
 
-            assertTrue(RuleApplier.FirstNaive(grid));
+            Solver solver = new Solver();
+            assertTrue(solver.solve(grid, new int[]{11}));
             assertSolved();
             for (int p = 0; p < 81; p++) {
                 assertEquals(solution.charAt(p) - '0', grid.getNumber(p));
@@ -958,25 +995,17 @@ class RuleApplierTest {
         }
 
         @Test
-        @DisplayName("Empty grid: finds the first solution in arithmetic order")
-        void firstNaive_emptyGrid_firstRowIsAscending() {
-            assertTrue(RuleApplier.FirstNaive(grid));
-            assertSolved();
-            for (int col = 0; col < 9; col++) {
-                assertEquals(col + 1, grid.getNumber(pos(0, col)));
+        @DisplayName("Returns false immediately and leaves grid unchanged when a cell has no valid candidates")
+        void firstNaive_deadEnd_returnsFalseWithoutModifyingGrid() {
+            // Row 0 has 1..8 in columns 0..7, and 9 is already in column 8 -> cell (0,8) has 0 choices
+            for (int col = 0; col < 8; col++) {
+                grid.addNumber(pos(0, col), col + 1);
             }
-        }
-
-        @Test
-        @DisplayName("Returns false and leaves the grid unchanged when there is no solution")
-        void firstNaive_noSolution_returnsFalseAndRestoresGrid() {
-            // Row 0 holds 1..8 in columns 0..7, and 9 is already in column 8 further down:
-            // cell (0,8) can take no value.
-            for (int col = 0; col < 8; col++) grid.addNumber(pos(0, col), col + 1);
             grid.addNumber(pos(5, 8), 9);
             Grid before = new Grid(grid);
+            Bet bet = new Bet();
 
-            assertFalse(RuleApplier.FirstNaive(grid));
+            assertFalse(RuleApplier.FirstNaive(grid, bet));
             assertEquals(before, grid);
         }
 
@@ -984,7 +1013,25 @@ class RuleApplierTest {
         @DisplayName("Returns false on an already full grid")
         void firstNaive_fullGrid_returnsFalse() {
             load("534678912672195348198342567859761423426853791713924856961537284287419635345286179");
-            assertFalse(RuleApplier.FirstNaive(grid));
+            Bet bet = new Bet();
+
+            assertFalse(RuleApplier.FirstNaive(grid, bet));
+        }
+
+        @Test
+        @DisplayName("Works on non-9x9 grids (e.g. 4x4)")
+        void firstNaive_custom4x4Grid_placesValidCandidate() {
+            Grid smallGrid = new Grid(4, 4);
+            smallGrid.addNumber(0, 1);
+            smallGrid.addNumber(1, 2);
+            smallGrid.addNumber(2, 3);
+            Bet bet = new Bet();
+
+            assertTrue(RuleApplier.FirstNaive(smallGrid, bet));
+            assertEquals(3, bet.getPos());
+            assertEquals(4, bet.getCurrent());
+            assertTrue(bet.getNextChoices().isEmpty());
+            assertEquals(4, smallGrid.getNumber(3));
         }
     }
 

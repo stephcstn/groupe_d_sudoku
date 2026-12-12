@@ -29,8 +29,17 @@ import javafx.scene.layout.StackPane;
  */
 public class CellView extends StackPane {
 
-    /** Size (width and height) of a cell, in pixels. */
+    /** Default size (width and height) of a cell, in pixels. */
     private static final double CELL_SIZE = 50.0;
+
+    /** Ratio between the font size of the value and the size of the cell. */
+    private static final double VALUE_FONT_RATIO = 0.5;
+
+    /** Ratio between the font size of a note and the size of its slot. */
+    private static final double NOTE_FONT_RATIO = 0.75;
+
+    /** Below this font size, in pixels, the notes are unreadable and are hidden. */
+    private static final double MIN_NOTE_FONT_PX = 6.0;
 
     private static final String CELL_STYLE_CLASS = "cell-view";
     private static final String VALUE_STYLE_CLASS = "cell-value";
@@ -46,15 +55,28 @@ public class CellView extends StackPane {
     /** CSS class applied to the cells with an error. */
     static final String ERROR_STYLE_CLASS = "error";
 
+    /** CSS class applied to the locked cells (initial clues). */
+    static final String LOCKED_STYLE_CLASS = "locked";
+
     /** Label of the final value; empty when the cell has no value. */
     private final Label finalValue;
 
     /** Note labels; the element at index {@code i} shows the candidate {@code i + 1}. */
     private final List<Label> noteLabels = new ArrayList<>();
 
+    /** Grid holding the note labels. */
+    private final GridPane notesGrid;
+
+    /** Number of columns (and therefore of slots per row) of the notes grid. */
+    private int noteColumns;
+
+    /** Size currently applied to the cell, in pixels. */
+    private double cellSize = -1;
+
     private boolean selected;
     private boolean highlighted;
     private boolean error;
+    private boolean locked;
 
     /**
      * Creates a cell showing the requested number of note slots.
@@ -73,7 +95,8 @@ public class CellView extends StackPane {
         Objects.requireNonNull(css, "La feuille de style ne peut pas être nulle.");
 
         getStylesheets().add(css);
-        getChildren().add(createNotesGrid(howManyNotes));
+        notesGrid = createNotesGrid(howManyNotes);
+        getChildren().add(notesGrid);
 
         finalValue = new Label();
         finalValue.getStyleClass().add(VALUE_STYLE_CLASS);
@@ -82,9 +105,67 @@ public class CellView extends StackPane {
         getChildren().add(valuePane);
 
         getStyleClass().add(CELL_STYLE_CLASS);
-        setPrefSize(CELL_SIZE, CELL_SIZE);
-        setMinSize(CELL_SIZE, CELL_SIZE);
-        setMaxSize(CELL_SIZE, CELL_SIZE);
+        setCellSize(CELL_SIZE);
+    }
+
+    /**
+     * Resizes the cell and scales the value and the notes to the new size.
+     * The notes are hidden when they would be too small to be read.
+     *
+     * @param size width and height of the cell, in pixels, strictly positive
+     * @throws IllegalArgumentException if the size is not positive
+     */
+    public void setCellSize(double size) {
+        if (size <= 0) {
+            throw new IllegalArgumentException("La taille de la cellule doit être positive.");
+        }
+        if (size == cellSize) {
+            return;
+        }
+        cellSize = size;
+        setMinSize(size, size);
+        setPrefSize(size, size);
+        setMaxSize(size, size);
+
+        finalValue.setStyle(fontSizeStyle(size * VALUE_FONT_RATIO));
+
+        double noteFont = size / noteColumns * NOTE_FONT_RATIO;
+        boolean notesReadable = noteFont >= MIN_NOTE_FONT_PX;
+        notesGrid.setVisible(notesReadable);
+        if (notesReadable) {
+            String noteStyle = fontSizeStyle(noteFont);
+            for (Label note : noteLabels) {
+                note.setStyle(noteStyle);
+            }
+        }
+    }
+
+    /**
+     * Returns the size currently applied to the cell.
+     *
+     * @return width and height of the cell, in pixels
+     */
+    public double getCellSize() {
+        return cellSize;
+    }
+
+    /**
+     * Tells whether the notes are shown, i.e. whether they are large enough to be read.
+     *
+     * @return true if the notes grid is visible
+     */
+    public boolean areNotesVisible() {
+        return notesGrid.isVisible();
+    }
+
+    /**
+     * Builds the inline declaration of a font size, rounded down to a whole pixel.
+     *
+     * @param px font size, in pixels
+     * @return the CSS {@code -fx-font-size} declaration
+     */
+    private static String fontSizeStyle(double px) {
+        return "-fx-font-size: " + Math.max(1, (int) px) + "px;";
     }
 
     /**
@@ -95,6 +176,7 @@ public class CellView extends StackPane {
      */
     private GridPane createNotesGrid(int howManyNotes) {
         int columns = (int) Math.ceil(Math.sqrt(howManyNotes));
+        noteColumns = columns;
         int rows = (int) Math.ceil((double) howManyNotes / columns);
         GridPane notesGrid = new GridPane();
 
@@ -250,5 +332,24 @@ public class CellView extends StackPane {
     public void setError(boolean error) {
         this.error = error;
         setStyleClassPresent(ERROR_STYLE_CLASS, error);
+    }
+
+    /**
+     * Changes the visual locked state of the cell: a locked cell is greyed out.
+     *
+     * @param locked true if the cell is locked and can no longer be modified
+     */
+    public void setLocked(boolean locked) {
+        this.locked = locked;
+        setStyleClassPresent(LOCKED_STYLE_CLASS, locked);
+    }
+
+    /**
+     * Tells whether the cell is displayed as locked.
+     *
+     * @return true if the cell is locked
+     */
+    public boolean isLocked() {
+        return locked;
     }
 }

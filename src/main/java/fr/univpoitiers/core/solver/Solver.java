@@ -3,6 +3,7 @@ package fr.univpoitiers.core.solver;
 import fr.univpoitiers.core.grid.Grid;
 import fr.univpoitiers.core.rules.RuleApplier;
 import fr.univpoitiers.utils.Pair;
+import javafx.css.Rule;
 
 import java.util.*;
 
@@ -78,7 +79,7 @@ public class Solver implements RuleApplier {
 					}
 					break;
 				case 3:
-					if (RuleApplier.BasicRules(grid)) {
+					if (RuleApplier.BasicRules(grid, bet)) {
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
@@ -163,7 +164,7 @@ public class Solver implements RuleApplier {
 				executionStack.stack(clonedGridToStack, bet);
 				// Then update the current grid & back in solving
 				backState.getItem1().addNumber(bet.getPos(), bet.getCurrent());
-				grid = backState.getItem1();
+                grid.copyFrom(backState.getItem1());
 				ruleApplierIndex = 0;
 			}
 			try {
@@ -252,24 +253,27 @@ public class Solver implements RuleApplier {
         }
 
         int width = grid.getWidth();
-        List<Integer> candidates = new ArrayList<>(width);
-        for (int i = 1; i <= width; i++) {
-            candidates.add(i);
-        }
+        ArrayList<Integer> candidates = new ArrayList<>(width);
+        RuleApplier.fillValues(candidates, grid.getWidth());
         Collections.shuffle(candidates);
 
-        for (int val : candidates) {
-            if (grid.checkValidValues(pos, val)) {
-                grid.addNumber(pos, val);
+		if (!grid.getAvailableCells().isEmpty()) {
+			RuleApplier.listOfValuesBlock(grid, candidates, grid.nextAvailableCell());
+			RuleApplier.listOfValuesColumn(grid, candidates, grid.nextAvailableCell());
+			RuleApplier.listOfValuesRow(grid, candidates, grid.nextAvailableCell());
 
-                if (backtrack_grid(grid, pos + 1)) {
-                    return true;
-                }
+			for (int val : candidates) {
+				if (grid.checkValidValues(pos, val)) {
+					grid.addNumber(pos, val);
+					if (backtrack_grid(grid, pos + 1)) {
+						return true;
+					}
 
-                grid.removeNumber(pos);
-            }
-        }
-        return false;
+					grid.removeNumber(pos);
+				}
+			}
+		}
+		return false;
     }
 
 	/**
