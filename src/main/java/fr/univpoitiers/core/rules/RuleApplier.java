@@ -202,8 +202,9 @@ public interface RuleApplier {
 				listOfValuesBlock(grid, listOfValues, cellIndex);
 				listOfValuesRow(grid, listOfValues, cellIndex);
 				listOfValuesColumn(grid, listOfValues, cellIndex);
-				// listOfValuesDiagonal(grid, cellIndex, notesToAdd); // TODO: NOT NOW
-
+				if (grid.isDiagonal()) {
+					listOfValuesDiagonal(grid, listOfValues, cellIndex);
+				}
 				for (Integer note : listOfValues) {
 					grid.setNote(cellIndex, note);
 				}
@@ -333,6 +334,16 @@ public interface RuleApplier {
 						unit.add((by + dy) * width + (bx + dx));
 				units.add(unit);
 			}
+		}
+		if (grid.isDiagonal() && width == height) {
+			List<Integer> mainDiag = new ArrayList<>();
+			List<Integer> antiDiag = new ArrayList<>();
+			for (int i = 0; i < width; i++) {
+				mainDiag.add(i * width + i);
+				antiDiag.add(i * width + (width - 1 - i));
+			}
+			units.add(mainDiag);
+			units.add(antiDiag);
 		}
 		return units;
 	}
@@ -1189,4 +1200,38 @@ public interface RuleApplier {
         return grid.addNumber(bestPos, chosen);
     }
 
+	/**
+	 * Removes from the domain values the digits already placed on the main diagonal
+	 * and/or anti-diagonal if {@code cellIndex} belongs to them.
+	 *
+	 * @param grid current grid
+	 * @param listOfValues list of domain values to update
+	 * @param cellIndex cell being annotated
+	 */
+	private static void listOfValuesDiagonal(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
+		int width = grid.getWidth();
+		if (width != grid.getHeight()) {
+			return;
+		}
+		int x = grid.getColumnIndex(cellIndex);
+		int y = grid.getRowIndex(cellIndex);
+
+		if (x == y) {
+			for (int i = 0; i < width; i++) {
+				int cellValue = grid.getNumber(i * width + i);
+				if (cellValue != 0) {
+					listOfValues.remove((Integer) cellValue);
+				}
+			}
+		}
+
+		if (x + y == width - 1) {
+			for (int i = 0; i < width; i++) {
+				int cellValue = grid.getNumber(i * width + (width - 1 - i));
+				if (cellValue != 0) {
+					listOfValues.remove((Integer) cellValue);
+				}
+			}
+		}
+	}
 }
