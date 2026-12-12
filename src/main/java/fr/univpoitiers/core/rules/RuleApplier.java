@@ -1189,29 +1189,4 @@ public interface RuleApplier {
         return grid.addNumber(bestPos, chosen);
     }
 
-	/** Same as {@link #lastFreeCell(Grid, Bet)} without tracking a bet. */
-	static boolean lastFreeCell(Grid grid) {
-		return lastFreeCell(grid, new Bet());
-	}
-
-	/** Same as {@link #lastRemainingCell(Grid, Bet)} without tracking a bet. */
-	static boolean lastRemainingCell(Grid grid) {
-		return lastRemainingCell(grid, new Bet());
-	}
-
-	/** Same as {@link #lastPossibleCell(Grid, Bet)} without tracking a bet. */
-	static boolean lastPossibleCell(Grid grid) {
-		return lastPossibleCell(grid, new Bet());
-	}
-
-	/** Same as {@link #BasicRules(Grid, Bet)} without tracking a bet. */
-	static boolean BasicRules(Grid grid) {
-		return BasicRules(grid, new Bet());
-	}
-
-	/** Same as {@link #FirstNaive(Grid, Bet)} without tracking a bet. */
-	static boolean FirstNaive(Grid grid) {
-		return FirstNaive(grid, new Bet());
-	}
-
 }

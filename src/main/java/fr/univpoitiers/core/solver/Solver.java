@@ -79,7 +79,7 @@ public class Solver implements RuleApplier {
 					}
 					break;
 				case 3:
-					if (RuleApplier.BasicRules(grid)) {
+					if (RuleApplier.BasicRules(grid, bet)) {
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
