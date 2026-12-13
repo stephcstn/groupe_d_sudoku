@@ -43,7 +43,7 @@
                   </HBox>
                   <HBox>
                      <children>
-                        <CheckBox fx:id="notesMode1" mnemonicParsing="false" text="DIAGONAL CONSTRAINT" />
+                        <CheckBox fx:id="diagonalMode" mnemonicParsing="false" text="DIAGONAL CONSTRAINT" />
                      </children>
                   </HBox>
                </children>
@@ -181,7 +181,6 @@
                      <children>
                         <SplitMenuButton fx:id="gridSize" mnemonicParsing="false" text="GRID SIZE">
                           <items>
-                            <MenuItem mnemonicParsing="false" text="3x3" />
                             <MenuItem mnemonicParsing="false" text="9x9" />
                               <MenuItem mnemonicParsing="false" text="16x16" />
                               <MenuItem mnemonicParsing="false" text="25x25" />

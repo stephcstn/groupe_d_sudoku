@@ -59,6 +59,7 @@ public class SudokuAppController {
     @FXML private TextField fieldValue;
     @FXML private Button runAutoResolution;
     @FXML private CheckBox notesMode;
+    @FXML private CheckBox diagonalMode;
     @FXML private RadioButton autoNoteMode;
     @FXML private VBox padControls;
     @FXML private Button lockGridButton;
