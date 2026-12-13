@@ -114,6 +114,14 @@ public class SudokuAppController {
             }
         });
 
+        diagonalMode.selectedProperty().addListener((observable, oldValue, newValue) -> {
+            coreModel.setDiagonalMode(Boolean.TRUE.equals(newValue));
+            gridView.clearErrors();
+            errorLabel.setText("");
+            updateNotesIfAuto();
+            refreshAllCells();
+        });
+
         setupRuleSelection();
         updateLockDisplay();
     }
@@ -165,6 +173,7 @@ public class SudokuAppController {
 
         gridSize.setText(width + "x" + height);
         coreModel.createGrid(width, height);
+        coreModel.setDiagonalMode(diagonalMode.isSelected());
 
         URL cssUrl = Objects.requireNonNull(App.class.getResource(CSS_PATH),
                 "Feuille de style introuvable : " + CSS_PATH);
@@ -274,6 +283,7 @@ public class SudokuAppController {
     @FXML
     private void resetGrid() {
         coreModel.resetGrid();
+        coreModel.setDiagonalMode(diagonalMode.isSelected());
         gridView.clearErrors();
         errorLabel.setText("");
         updateNotesIfAuto();
@@ -475,7 +485,7 @@ public class SudokuAppController {
                 int[] rowColumn = coreModel.getRowAndColumn(pos);
                 gridView.highlightError(rowColumn[0], rowColumn[1]);
             }
-            errorLabel.setText(directConflicts.length + " conflit(s) direct(s) : chiffre déjà présent sur la ligne, colonne ou région.");
+            errorLabel.setText(directConflicts.length + " conflit(s) direct(s) : chiffre déjà présent sur la ligne, colonne ou région (ou diagonale si le mode est activé).");
             return;
         }
 
