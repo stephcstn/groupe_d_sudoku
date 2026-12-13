@@ -149,7 +149,7 @@
    <top>
       <BorderPane prefHeight="91.0" prefWidth="878.0" BorderPane.alignment="CENTER">
          <center>
-             <Label prefHeight="67.0" prefWidth="331.0" styleClass="app-title" text="SUDOKU" BorderPane.alignment="CENTER">
+             <Label alignment="CENTER" prefHeight="67.0" prefWidth="331.0" styleClass="app-title" text="SUDO..." BorderPane.alignment="CENTER">
                <font>
                   <Font name="System Bold Italic" size="84.0" />
                </font>
@@ -165,11 +165,9 @@
    <center>
        <BorderPane fx:id="centerPane" prefHeight="358.0" prefWidth="549.0" BorderPane.alignment="CENTER">
           <bottom>
-             <HBox alignment="CENTER_RIGHT" prefHeight="50.0" BorderPane.alignment="CENTER">
+             <HBox alignment="CENTER" prefHeight="50.0" BorderPane.alignment="CENTER">
                 <children>
-                  <Region prefWidth="75.0" HBox.hgrow="ALWAYS" />
                   <Button fx:id="runAutoResolution" mnemonicParsing="false" onAction="#onAutoResolutionClick" text="SOLVE" />
-                  <Region HBox.hgrow="ALWAYS" />
                 </children>
                 <padding>
                    <Insets bottom="8.0" left="8.0" right="8.0" top="6.0" />
@@ -179,7 +177,6 @@
          <top>
             <HBox prefHeight="20.0" prefWidth="200.0" BorderPane.alignment="CENTER">
                <children>
-                  <HBox alignment="CENTER_RIGHT">
                   <HBox alignment="CENTER_RIGHT" prefHeight="100.0">
                      <children>
                         <SplitMenuButton fx:id="gridSize" mnemonicParsing="false" text="GRID SIZE">

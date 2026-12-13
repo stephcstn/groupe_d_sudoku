@@ -8,7 +8,6 @@ import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.beans.Observable;
-import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
 import javafx.scene.control.*;
@@ -397,7 +396,7 @@ public class SudokuAppController {
      */
     private Set<Integer> visibleNotes(int row, int column) {
         Set<Integer> visible = new HashSet<>();
-        for (int digit = 1; digit <= MAX_DIGIT; digit++) {
+        for (int digit = 1; digit <= maxDigit; digit++) {
             if (coreModel.getNote(digit, column, row)) {
                 visible.add(digit);
             }
