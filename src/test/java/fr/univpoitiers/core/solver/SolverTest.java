@@ -316,7 +316,7 @@ public class SolverTest {
     @Test
     void backtrack_grid() {
         Grid emptyGrid = new Grid(9, 9);
-        assertTrue(solver.backtrack_grid(emptyGrid, 0), "Le backtracking doit remplir une grille vide.");
+        assertTrue(solver.backtrack_grid(emptyGrid), "Le backtracking doit remplir une grille vide.");
         assertTrue(emptyGrid.getAvailableCells().isEmpty(), "Toutes les cases doivent être remplies.");
 
         for (int pos = 0; pos < 81; pos++) {

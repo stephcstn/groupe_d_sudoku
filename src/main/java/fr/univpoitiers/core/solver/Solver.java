@@ -288,6 +288,10 @@ public class Solver implements RuleApplier {
 	 */
     private void reduce(Grid grid, int countNumberLasting) {
 		int total = grid.getWidth() * grid.getHeight();
+		if (countNumberLasting < 0 ||  countNumberLasting > total) {
+			throw new IllegalArgumentException("reduce error : countNumberLasting is out of bounds.");
+		}
+
 		List<Integer> order = new ArrayList<>();
 		for (int i = 0; i < total; i++) order.add(i);
 		Collections.shuffle(order);
