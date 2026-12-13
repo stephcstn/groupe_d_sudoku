@@ -33,7 +33,7 @@ public interface RuleApplier {
 	 * @param listOfValues list of domain values to update
 	 * @param cellIndex cell belonging to the block processing
 	 */
-	private static void listOfValuesBlock(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
+	static void listOfValuesBlock(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
 		int startBlockIndex = grid.getBlockIndex(cellIndex);
 		// Iterating line by line 2 times more after the first
 		for (int i = startBlockIndex; i <= startBlockIndex + grid.getHeight() * 2; i += grid.getHeight()) {
@@ -54,7 +54,7 @@ public interface RuleApplier {
 	 * @param listOfValues list of domain values to update
 	 * @param cellIndex cell belonging to the row processing
 	 */
-	private static void listOfValuesRow(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
+	static void listOfValuesRow(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
 		int startRowIndex = grid.getStartRowIndex(cellIndex);
 		for (int i = startRowIndex; i < startRowIndex + grid.getWidth(); i++) {
 			int cellValue = grid.getNumber(i);
@@ -72,7 +72,7 @@ public interface RuleApplier {
 	 * @param listOfValues list of domain values to update
 	 * @param cellIndex cell belonging to the column processing
 	 */
-	private static void listOfValuesColumn(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
+	static void listOfValuesColumn(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
 		int startColumnIndex = grid.getColumnIndex(cellIndex);
 		for (int i = startColumnIndex; i <= startColumnIndex + (grid.getHeight() - 1) * grid.getHeight(); i += grid.getHeight()) {
 			int cellValue = grid.getNumber(i);
@@ -202,8 +202,9 @@ public interface RuleApplier {
 				listOfValuesBlock(grid, listOfValues, cellIndex);
 				listOfValuesRow(grid, listOfValues, cellIndex);
 				listOfValuesColumn(grid, listOfValues, cellIndex);
-				// listOfValuesDiagonal(grid, cellIndex, notesToAdd); // TODO: NOT NOW
-
+				if (grid.isDiagonal()) {
+					listOfValuesDiagonal(grid, listOfValues, cellIndex);
+				}
 				for (Integer note : listOfValues) {
 					grid.setNote(cellIndex, note);
 				}
@@ -333,6 +334,16 @@ public interface RuleApplier {
 						unit.add((by + dy) * width + (bx + dx));
 				units.add(unit);
 			}
+		}
+		if (grid.isDiagonal() && width == height) {
+			List<Integer> mainDiag = new ArrayList<>();
+			List<Integer> antiDiag = new ArrayList<>();
+			for (int i = 0; i < width; i++) {
+				mainDiag.add(i * width + i);
+				antiDiag.add(i * width + (width - 1 - i));
+			}
+			units.add(mainDiag);
+			units.add(antiDiag);
 		}
 		return units;
 	}
@@ -1158,58 +1169,69 @@ public interface RuleApplier {
 	 * @return true if the grid has been completed, false if it was already full
 	 *         or has no solution (in which case the grid is left unchanged)
 	 */
-	static boolean FirstNaive(Grid grid, Bet bet){
-		int nbValues = Math.max(grid.getWidth(), grid.getHeight());
+    static boolean FirstNaive(Grid grid, Bet bet) {
+        int nbValues = Math.max(grid.getWidth(), grid.getHeight());
+        int bestPos = -1;
+        ArrayList<Integer> bestChoices = null;
 
-		// Ordre de parcours fixé : cases vides de haut en bas, de gauche à droite
-		List<Integer> empty = new ArrayList<>();
-		for (int pos = 0; pos < grid.getWidth() * grid.getHeight(); pos++) {
-			if (grid.getNumber(pos) == 0) empty.add(pos);
+        for (int pos = 0; pos < grid.getWidth() * grid.getHeight(); pos++) {
+            if (grid.getNumber(pos) != 0) continue;
+
+            ArrayList<Integer> choices = new ArrayList<>();
+            for (int val = 1; val <= nbValues; val++) {
+                if (grid.checkValidValues(pos, val)) {
+                    choices.add(val);
+                }
+            }
+
+            if (choices.isEmpty()) return false; // Impasse immédiate : déclenche le backtrack du Solver
+
+            if (bestChoices == null || choices.size() < bestChoices.size()) {
+                bestPos = pos;
+                bestChoices = choices;
+                if (bestChoices.size() == 1) break; // Choix forcé
+            }
+        }
+
+        if (bestPos == -1) return false;
+
+        int chosen = bestChoices.removeFirst();
+        bet.setPos(bestPos).setCurrent(chosen).setNextChoices(bestChoices);
+        return grid.addNumber(bestPos, chosen);
+    }
+
+	/**
+	 * Removes from the domain values the digits already placed on the main diagonal
+	 * and/or anti-diagonal if {@code cellIndex} belongs to them.
+	 *
+	 * @param grid current grid
+	 * @param listOfValues list of domain values to update
+	 * @param cellIndex cell being annotated
+	 */
+	private static void listOfValuesDiagonal(Grid grid, ArrayList<Integer> listOfValues, int cellIndex) {
+		int width = grid.getWidth();
+		if (width != grid.getHeight()) {
+			return;
 		}
-		if (empty.isEmpty()) return false;
+		int x = grid.getColumnIndex(cellIndex);
+		int y = grid.getRowIndex(cellIndex);
 
-		int i = 0;
-		while (i >= 0 && i < empty.size()) {
-			int pos = empty.get(i);
-			// Reprend à la valeur suivante (1 si la case est vide)
-			int val = grid.getNumber(pos) + 1;
-			if (grid.getNumber(pos) != 0) grid.removeNumber(pos);
-
-			while (val <= nbValues && !grid.checkValidValues(pos, val)) val++;
-
-			if (val <= nbValues) {
-				grid.addNumber(pos, val);
-				i++;   // case suivante
-			} else {
-				i--;   // aucune valeur possible : retour arrière (la case reste vide)
+		if (x == y) {
+			for (int i = 0; i < width; i++) {
+				int cellValue = grid.getNumber(i * width + i);
+				if (cellValue != 0) {
+					listOfValues.remove((Integer) cellValue);
+				}
 			}
 		}
-		return i == empty.size();
-	}
 
-	/** Same as {@link #lastFreeCell(Grid, Bet)} without tracking a bet. */
-	static boolean lastFreeCell(Grid grid) {
-		return lastFreeCell(grid, new Bet());
+		if (x + y == width - 1) {
+			for (int i = 0; i < width; i++) {
+				int cellValue = grid.getNumber(i * width + (width - 1 - i));
+				if (cellValue != 0) {
+					listOfValues.remove((Integer) cellValue);
+				}
+			}
+		}
 	}
-
-	/** Same as {@link #lastRemainingCell(Grid, Bet)} without tracking a bet. */
-	static boolean lastRemainingCell(Grid grid) {
-		return lastRemainingCell(grid, new Bet());
-	}
-
-	/** Same as {@link #lastPossibleCell(Grid, Bet)} without tracking a bet. */
-	static boolean lastPossibleCell(Grid grid) {
-		return lastPossibleCell(grid, new Bet());
-	}
-
-	/** Same as {@link #BasicRules(Grid, Bet)} without tracking a bet. */
-	static boolean BasicRules(Grid grid) {
-		return BasicRules(grid, new Bet());
-	}
-
-	/** Same as {@link #FirstNaive(Grid, Bet)} without tracking a bet. */
-	static boolean FirstNaive(Grid grid) {
-		return FirstNaive(grid, new Bet());
-	}
-
 }

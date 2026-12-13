@@ -6,28 +6,26 @@ import fr.univpoitiers.utils.Pair;
 import java.util.ArrayList;
 
 /**
- * History of the grid states produced while solving, each paired with the index of the
- * rule that led to it. Not implemented yet.
+ * History of the grid states produced while solving, each paired with the {@link Bet}
+ * decision that led to it.
  */
 public class ExecutionStack {
 
 	private ArrayList<Pair<Grid, Bet>> stack;
 
 	/**
-	 * Creates an empty execution stack. Not implemented yet.
-	 *
-	 * @throws UnsupportedOperationException always, until the class is implemented
+	 * Creates an empty execution stack.
 	 */
 	public ExecutionStack() {
 		stack = new ArrayList<>();
 	}
 
 	/**
-	 * Pushes a grid state together with the rule that produced it. Not implemented yet.
+	 * Pushes a grid state together with the bet decision that produced it.
 	 *
 	 * @param grid the grid state to save
-	 * @param bet bet of choosing a value instead of others
-	 * @throws UnsupportedOperationException always, until the method is implemented
+	 * @param bet  the bet representing the chosen value and remaining alternatives
+	 * @return this {@code ExecutionStack} instance for method chaining
 	 */
 	public ExecutionStack stack(Grid grid, Bet bet) {
 		stack.add(new Pair<Grid, Bet>()
@@ -47,6 +45,7 @@ public class ExecutionStack {
 
 	/**
 	 * Returns if the current stack is empty
+	 * @return true if the stack contains no states
 	 */
 	public boolean isEmpty() { return stack.isEmpty(); }
 

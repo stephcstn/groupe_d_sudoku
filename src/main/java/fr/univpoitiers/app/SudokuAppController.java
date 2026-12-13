@@ -3,24 +3,19 @@ package fr.univpoitiers.app;
 import fr.univpoitiers.App;
 import fr.univpoitiers.app.view.grid.CellView;
 import fr.univpoitiers.app.view.grid.GridView;
-import fr.univpoitiers.app.view.pad.PadView;
 import java.net.URL;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.beans.Observable;
-import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
-import javafx.scene.control.CheckBox;
-import javafx.scene.control.Label;
+import javafx.geometry.Bounds;
+import javafx.scene.control.*;
+import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 
 /**
@@ -31,9 +26,9 @@ public class SudokuAppController {
 
     private static final Logger LOGGER = Logger.getLogger(SudokuAppController.class.getName());
 
-    private static final int GRID_WIDTH = 9;
-    private static final int GRID_HEIGHT = 9;
-    private static final int MAX_DIGIT = Math.max(GRID_WIDTH, GRID_HEIGHT);
+    private int currentWidth = 9;
+    private int currentHeight = 9;
+    private int maxDigit = 9;
 
     private static final String CSS_PATH = "css/style.css";
     private static final String LOCKED_ICON_PATH = "images/Cadenas-ferme-rouge.png";
@@ -60,8 +55,11 @@ public class SudokuAppController {
     @FXML private CheckBox checkXWing;
     @FXML private CheckBox checkSwordFish;
 
+    @FXML private SplitMenuButton gridSize;
+    @FXML private TextField fieldValue;
     @FXML private Button runAutoResolution;
     @FXML private CheckBox notesMode;
+    @FXML private RadioButton autoNoteMode;
     @FXML private VBox padControls;
     @FXML private Button lockGridButton;
     @FXML private ImageView lockIcon;
@@ -69,6 +67,12 @@ public class SudokuAppController {
 
     private SudokuCoreModel coreModel;
     private GridView gridView;
+
+    /** Scrollable area holding the grid: scrolling is only needed for very large grids. */
+    private ScrollPane gridScroll;
+
+    /** Free space kept around the grid, in pixels. */
+    private static final double GRID_MARGIN_PX = 8.0;
     private Image lockedIcon;
     private Image unlockedIcon;
 
@@ -85,14 +89,6 @@ public class SudokuAppController {
     @FXML
     public void initialize() {
         coreModel = new SudokuCoreModel();
-        coreModel.createGrid(GRID_WIDTH, GRID_HEIGHT);
-
-        URL cssUrl = Objects.requireNonNull(App.class.getResource(CSS_PATH),
-                "Feuille de style introuvable : " + CSS_PATH);
-        gridView = new GridView(GRID_WIDTH, GRID_HEIGHT, cssUrl.toExternalForm(), this::selectCell);
-        centerPane.setCenter(gridView);
-
-        padControls.getChildren().add(0, new PadView(MAX_DIGIT, this::handleDigit));
 
         lockedIcon = loadIcon(LOCKED_ICON_PATH);
         unlockedIcon = loadIcon(UNLOCKED_ICON_PATH);
@@ -103,8 +99,96 @@ public class SudokuAppController {
             }
         });
 
+        setupGridArea();
+        setupGridSizeMenu();
+        changeGridSize(9, 9);
+
+        // En mode automatique, les notes sont calculées : la saisie manuelle des notes est bloquée.
+        notesMode.disableProperty().bind(autoNoteMode.selectedProperty());
+        autoNoteMode.selectedProperty().addListener((observable, oldValue, newValue) -> {
+            if (Boolean.TRUE.equals(newValue)) {
+                notesMode.setSelected(false);
+                coreModel.updateAllNotes();
+                refreshAllCells();
+            }
+        });
+
         setupRuleSelection();
         updateLockDisplay();
+    }
+
+    private void setupGridSizeMenu() {
+        // Si les MenuItem sont déjà dans le FXML, on parcourt gridSize.getItems()
+        for (MenuItem item : gridSize.getItems()) {
+            item.setOnAction(event -> {
+                String[] parts = item.getText().toLowerCase().split("x");
+                int width = Integer.parseInt(parts[0].trim());
+                int height = Integer.parseInt(parts[1].trim());
+                changeGridSize(width, height);
+            });
+        }
+    }
+
+    /**
+     * Places a scrollable area in the center of the view; the grid is resized
+     * every time the visible part of that area changes.
+     */
+    private void setupGridArea() {
+        gridScroll = new ScrollPane();
+        gridScroll.setFitToWidth(true);
+        gridScroll.setFitToHeight(true);
+        gridScroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        gridScroll.setVbarPolicy(ScrollPane.ScrollBarPolicy.AS_NEEDED);
+        gridScroll.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
+        gridScroll.viewportBoundsProperty().addListener((observable, oldBounds, newBounds) -> fitGrid());
+        centerPane.setCenter(gridScroll);
+    }
+
+    /**
+     * Resizes the grid to the visible part of the scrollable area.
+     */
+    private void fitGrid() {
+        if (gridView != null) {
+            Bounds viewport = gridScroll.getViewportBounds();
+            gridView.fitTo(viewport.getWidth() - 2 * GRID_MARGIN_PX,
+                    viewport.getHeight() - 2 * GRID_MARGIN_PX);
+        }
+    }
+
+    private void changeGridSize(int width, int height) {
+        this.currentWidth = width;
+        this.currentHeight = height;
+        this.maxDigit = Math.max(width, height);
+        this.selectedRow = -1;
+        this.selectedColumn = -1;
+
+        gridSize.setText(width + "x" + height);
+        coreModel.createGrid(width, height);
+
+        URL cssUrl = Objects.requireNonNull(App.class.getResource(CSS_PATH),
+                "Feuille de style introuvable : " + CSS_PATH);
+        gridView = new GridView(width, height, cssUrl.toExternalForm(), this::selectCell);
+        gridScroll.setContent(new StackPane(gridView));
+        fitGrid();
+
+        errorLabel.setText("");
+        updateLockDisplay();
+    }
+
+    public static OptionalInt parseInteger(TextField field) {
+        String fieldString = field.getText();
+        if (fieldString == null) {
+            return OptionalInt.empty();
+        }
+        fieldString = fieldString.trim();
+        if (fieldString.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        try {
+            return OptionalInt.of(Integer.parseInt(fieldString));
+        } catch (NumberFormatException e) {
+            return OptionalInt.empty();
+        }
     }
 
     // ------------------------------------------------------------------------------------------
@@ -149,6 +233,11 @@ public class SudokuAppController {
             }
             gridView.clearErrors();
             errorLabel.setText("");
+            if (autoNoteMode.isSelected()) {
+                coreModel.updateAllNotes();
+                refreshAllCells();
+                return;
+            }
         }
         refreshCell(selectedRow, selectedColumn);
     }
@@ -169,6 +258,11 @@ public class SudokuAppController {
             }
             gridView.clearErrors();
             errorLabel.setText("");
+            if (autoNoteMode.isSelected()) {
+                coreModel.updateAllNotes();
+                refreshAllCells();
+                return;
+            }
         }
         refreshCell(selectedRow, selectedColumn);
     }
@@ -181,6 +275,7 @@ public class SudokuAppController {
         coreModel.resetGrid();
         gridView.clearErrors();
         errorLabel.setText("");
+        updateNotesIfAuto();
         refreshAllCells();
         updateLockDisplay();
     }
@@ -195,7 +290,23 @@ public class SudokuAppController {
         } else {
             coreModel.lockFilledCells();
         }
+        refreshAllCells();
         updateLockDisplay();
+    }
+
+    /**
+     *
+     */
+    @FXML
+    private void onConfirmValue() {
+        OptionalInt value = parseInteger(fieldValue);
+        boolean isValid = value.isPresent();
+        errorLabel.setText("");
+        if (value.isPresent()) {
+            handleDigit(value.getAsInt());
+        }
+        if (!isValid) errorLabel.setText("Value has to be an integer between 1 and the max size of the grid.");
+        fieldValue.setText("");
     }
 
     // ------------------------------------------------------------------------------------------
@@ -207,7 +318,7 @@ public class SudokuAppController {
      */
     private void updateLockDisplay() {
         boolean locked = coreModel.isGridLocked();
-        lockGridButton.setText(locked ? "LOCK" : "UNLOCK");
+        lockGridButton.setText(locked ? "UNLOCK" : "LOCK");
         Image icon = locked ? lockedIcon : unlockedIcon;
         if (icon != null) {
             lockIcon.setImage(icon);
@@ -230,6 +341,16 @@ public class SudokuAppController {
     }
 
     /**
+     * Recomputes the notes of every empty cell when the automatic notes mode is on.
+     * The caller is responsible for refreshing the display.
+     */
+    private void updateNotesIfAuto() {
+        if (autoNoteMode.isSelected()) {
+            coreModel.updateAllNotes();
+        }
+    }
+
+    /**
      * Tells whether a cell is selected.
      *
      * @return true if a cell is selected
@@ -242,8 +363,8 @@ public class SudokuAppController {
      * Refreshes the display of every cell of the grid.
      */
     private void refreshAllCells() {
-        for (int row = 0; row < GRID_HEIGHT; row++) {
-            for (int column = 0; column < GRID_WIDTH; column++) {
+        for (int row = 0; row < currentHeight; row++) {
+            for (int column = 0; column < currentWidth; column++) {
                 refreshCell(row, column);
             }
         }
@@ -262,6 +383,7 @@ public class SudokuAppController {
         boolean notesOnly = notesMode.isSelected() && row == selectedRow && column == selectedColumn;
         boolean showNotes = notesOnly || value == 0;
         cellView.setValue(notesOnly ? 0 : value);
+        cellView.setLocked(coreModel.isCellLocked(column, row));
         cellView.setNotes(showNotes ? visibleNotes(row, column) : Set.of());
     }
 
@@ -274,7 +396,7 @@ public class SudokuAppController {
      */
     private Set<Integer> visibleNotes(int row, int column) {
         Set<Integer> visible = new HashSet<>();
-        for (int digit = 1; digit <= MAX_DIGIT; digit++) {
+        for (int digit = 1; digit <= maxDigit; digit++) {
             if (coreModel.getNote(digit, column, row)) {
                 visible.add(digit);
             }
@@ -334,11 +456,12 @@ public class SudokuAppController {
         Observable[] dependencies = allCheckBoxes.stream()
                 .map(CheckBox::selectedProperty)
                 .toArray(Observable[]::new);
-        runAutoResolution.disableProperty().bind(Bindings.createBooleanBinding(
-                () -> allCheckBoxes.stream().noneMatch(CheckBox::isSelected),
-                dependencies));
     }
 
+    /**
+     * Checks the current grid for direct rule conflicts and solvability, highlighting
+     * erroneous cells and updating the status label accordingly.
+     */
     @FXML
     public void onCheckButtonClick() {
         gridView.clearErrors();
@@ -378,24 +501,37 @@ public class SudokuAppController {
         }
     }
 
+    /**
+     * Generates a new grid with 30 clues and refreshes the view.
+     */
     @FXML
     private void onGenerateClick() {
         coreModel.generateGrid(30);
         gridView.clearErrors();
         errorLabel.setText("");
+        updateNotesIfAuto();
         refreshAllCells();
         updateLockDisplay();
     }
 
+    /**
+     * Clears all unlocked player entries from the grid and refreshes the display.
+     */
     @FXML
     private void clearGrid() {
         coreModel.clearGrid();
         gridView.clearErrors();
         errorLabel.setText("");
+        updateNotesIfAuto();
         refreshAllCells();
         updateLockDisplay();
     }
 
+    /**
+     * Collects the identifiers of the deduction rules currently selected in the UI.
+     *
+     * @return an array of rule identifiers to pass to the solver
+     */
     private int[] getSelectedRules() {
         if (checkAllRules.isSelected()) {
             return new int[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11};
@@ -413,16 +549,22 @@ public class SudokuAppController {
         if (checkSwordFish.isSelected()) selected.add(8);
         if (checkXWing.isSelected()) selected.add(9);
         if (checkYWing.isSelected()) selected.add(10);
+        selected.add(11);
 
         return selected.stream().mapToInt(Integer::intValue).toArray();
     }
 
+    /**
+     * Runs the automatic solver with the selected deduction rules and updates the UI
+     * with the resulting grid and status message.
+     */
     @FXML
     private void onAutoResolutionClick() {
         gridView.clearErrors();
         int[] rules = getSelectedRules();
         boolean solved = coreModel.solve(rules);
 
+        updateNotesIfAuto();
         refreshAllCells();
         updateLockDisplay();
 

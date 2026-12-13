@@ -86,7 +86,7 @@ public class BasicRulesTest {
             clearAndAnnotate(pos(0, 0), pos(0, 1), pos(1, 0), pos(1, 1));
             Grid before = new Grid(grid);
 
-            Assertions.assertFalse(RuleApplier.lastFreeCell(grid));
+            Assertions.assertFalse(RuleApplier.lastFreeCell(grid, new Bet()));
             Assertions.assertEquals(before, grid);
         }
 
@@ -109,7 +109,7 @@ public class BasicRulesTest {
             clearAndAnnotate(pos(0, 0));
             grid.removeNote(pos(0, 0), 4);
 
-            Assertions.assertFalse(RuleApplier.lastFreeCell(grid));
+            Assertions.assertFalse(RuleApplier.lastFreeCell(grid, new Bet()));
             Assertions.assertEquals(0, grid.getNumber(pos(0, 0)));
         }
     }
@@ -121,7 +121,7 @@ public class BasicRulesTest {
         @DisplayName("Empty grid with all notes: nothing is placed")
         void lastRemainingCell_emptyGrid() {
             grid = annotatedEmptyGrid();
-            Assertions.assertFalse(RuleApplier.lastRemainingCell(grid));
+            Assertions.assertFalse(RuleApplier.lastRemainingCell(grid, new Bet()));
         }
 
         @Test
@@ -144,7 +144,7 @@ public class BasicRulesTest {
         void lastRemainingCell_solvedGridHole() {
             clearAndAnnotate(pos(0, 0), pos(0, 1), pos(1, 0), pos(1, 1));
 
-            Assertions.assertTrue(RuleApplier.lastRemainingCell(grid));
+            Assertions.assertTrue(RuleApplier.lastRemainingCell(grid, new Bet()));
             Assertions.assertEquals(4, grid.getNumber(pos(0, 0)));
         }
     }
@@ -156,7 +156,7 @@ public class BasicRulesTest {
         @DisplayName("Every empty cell has several notes: nothing is placed")
         void lastPossibleCell_tooManyNotes() {
             grid = annotatedEmptyGrid();
-            Assertions.assertFalse(RuleApplier.lastPossibleCell(grid));
+            Assertions.assertFalse(RuleApplier.lastPossibleCell(grid, new Bet()));
         }
 
         @Test
@@ -167,7 +167,7 @@ public class BasicRulesTest {
                 if (note != 7) grid.removeNote(pos(4, 4), note);
             }
 
-            Assertions.assertTrue(RuleApplier.lastPossibleCell(grid));
+            Assertions.assertTrue(RuleApplier.lastPossibleCell(grid, new Bet()));
             Assertions.assertEquals(7, grid.getNumber(pos(4, 4)));
         }
 
@@ -177,7 +177,7 @@ public class BasicRulesTest {
             clearAndAnnotate(pos(2, 4));
             grid.removeNote(pos(2, 4), 9);
 
-            Assertions.assertFalse(RuleApplier.lastPossibleCell(grid));
+            Assertions.assertFalse(RuleApplier.lastPossibleCell(grid, new Bet()));
             Assertions.assertEquals(0, grid.getNumber(pos(2, 4)));
         }
     }
@@ -193,7 +193,7 @@ public class BasicRulesTest {
                 if (col != 3) grid.removeNote(pos(0, col), 5);
             }
 
-            Assertions.assertTrue(RuleApplier.BasicRules(grid));
+            Assertions.assertTrue(RuleApplier.BasicRules(grid, new Bet()));
             Assertions.assertEquals(5, grid.getNumber(pos(0, 3)));
         }
 
@@ -201,7 +201,7 @@ public class BasicRulesTest {
         @DisplayName("Returns false when no basic rule applies")
         void basicRules_nothingToDo() {
             grid = annotatedEmptyGrid();
-            Assertions.assertFalse(RuleApplier.BasicRules(grid));
+            Assertions.assertFalse(RuleApplier.BasicRules(grid, new Bet()));
         }
     }
 }

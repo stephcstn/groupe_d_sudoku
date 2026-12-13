@@ -15,6 +15,10 @@ import org.mockito.Mockito;
 import fr.univpoitiers.core.grid.Grid;
 import fr.univpoitiers.core.rules.RuleApplier;
 
+/**
+ * Unit and integration tests for {@link Solver}, covering rule propagation,
+ * backtracking with {@link Bet}, entry validation, and puzzle generation.
+ */
 @Timeout(value = 20, unit = TimeUnit.SECONDS, threadMode = Timeout.ThreadMode.SEPARATE_THREAD)
 public class SolverTest {
     private Grid solvedSampleGrid;
@@ -312,7 +316,7 @@ public class SolverTest {
     @Test
     void backtrack_grid() {
         Grid emptyGrid = new Grid(9, 9);
-        assertTrue(solver.backtrack_grid(emptyGrid, 0), "Le backtracking doit remplir une grille vide.");
+        assertTrue(solver.backtrack_grid(emptyGrid), "Le backtracking doit remplir une grille vide.");
         assertTrue(emptyGrid.getAvailableCells().isEmpty(), "Toutes les cases doivent être remplies.");
 
         for (int pos = 0; pos < 81; pos++) {

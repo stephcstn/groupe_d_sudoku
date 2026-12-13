@@ -16,6 +16,7 @@ public class Solver implements RuleApplier {
 
 	private final ExecutionStack executionStack;
 	private Grid solvedGrid;
+	private final int MAX_BACKS = 10000; // Avoid too much compute loop while solving
 
 	/**
 	 * Creates a solver for a grid whose solution is already known.
@@ -41,6 +42,7 @@ public class Solver implements RuleApplier {
 	public boolean solve(Grid grid, int[] rules) {
 		int ruleApplierIndex = 0;
 		boolean hasNextValue = rules.length > 0;
+		long backs = 0;
 		executionStack.clear();
 		try {
 			grid.nextAvailableCell(); // Throws NoSuchElementException if there's
@@ -78,7 +80,7 @@ public class Solver implements RuleApplier {
 					}
 					break;
 				case 3:
-					if (RuleApplier.BasicRules(grid)) {
+					if (RuleApplier.BasicRules(grid, bet)) {
 						ruleApplierIndex = 0;
 					} else {
 						ruleApplierIndex++;
@@ -143,7 +145,9 @@ public class Solver implements RuleApplier {
 					break;
 			}
 			if (ruleApplierIndex == rules.length) {
+				backs++;
 				Pair<Grid, Bet> backState;
+				if (++backs > MAX_BACKS) return false;
 				try {
 					 backState = executionStack.pop();
 				} catch (NoSuchElementException e) {
@@ -163,7 +167,7 @@ public class Solver implements RuleApplier {
 				executionStack.stack(clonedGridToStack, bet);
 				// Then update the current grid & back in solving
 				backState.getItem1().addNumber(bet.getPos(), bet.getCurrent());
-				grid = backState.getItem1();
+                grid.copyFrom(backState.getItem1());
 				ruleApplierIndex = 0;
 			}
 			try {
@@ -179,6 +183,7 @@ public class Solver implements RuleApplier {
 	 * Checks the values entered in the grid against the solution. Not implemented yet.
 	 *
 	 * @param grid the grid to check
+	 * @param rules identifiers of the deduction rules to apply
 	 * @return the positions of the wrong entries; currently always {@code null}
 	 */
     public List<Integer> checkEntries(Grid grid, int[] rules) {
@@ -215,7 +220,7 @@ public class Solver implements RuleApplier {
             }
 
             copy = new Grid(grid); // Copie propre pour le backtracking
-            if (backtrack_grid(copy,0)) {
+            if (backtrack_grid(copy)) {
                 setSolvedGrid(copy);
                 return new ArrayList<>(); // Grille valide (autre solution trouvée)
             }
@@ -232,71 +237,74 @@ public class Solver implements RuleApplier {
         return invalidPositions;
     }
 
-    public boolean backtrack_grid(Grid grid, int pos) {
-        int totalCells = grid.getWidth() * grid.getHeight();
-
-        if (pos == totalCells) {
-            return true;
-        }
-
-        if (grid.getNumber(pos) != 0) {
-            return backtrack_grid(grid, pos + 1);
-        }
-
-        int width = grid.getWidth();
-        List<Integer> candidates = new ArrayList<>(width);
-        for (int i = 1; i <= width; i++) {
-            candidates.add(i);
-        }
-        Collections.shuffle(candidates);
-
-        for (int val : candidates) {
-            if (grid.checkValidValues(pos, val)) {
-                grid.addNumber(pos, val);
-
-                if (backtrack_grid(grid, pos + 1)) {
-                    return true;
-                }
-
-                grid.removeNumber(pos);
-            }
-        }
-        return false;
-    }
-
 	/**
-	 * Generates a new puzzle in the given grid. Not implemented yet.
-	 *
-	 * @param grid the grid to fill
-	 * @throws UnsupportedOperationException always, until the method is implemented
+	 * Fill diagonal block randomly in order to make backtracking faster.
+	 * @param grid current grid
 	 */
-	public void generate(Grid grid,int countNumberLasting) {
-        backtrack_grid(grid,0);
-        setSolvedGrid(new Grid(grid));
-        reduce(grid, countNumberLasting);
-        grid.lockFilledCells();
+	private void fillDiagonalBlocks(Grid grid) {
+		int n = grid.getWidth(), width = grid.getBlockWidth(), height = grid.getBlockHeight();
+		for (int block = 0; block < n / width; block++) {
+			List<Integer> values = new ArrayList<>();
+			for (int value = 1; value <= n; value++) values.add(value);
+			Collections.shuffle(values, random);
+			int k = 0;
+			for (int dy = 0; dy < height; dy++)
+				for (int dx = 0; dx < width; dx++)
+					grid.addNumber((block * height + dy) * n + (block * width + dx), values.get(k++));
+		}
 	}
 
 	/**
-	 * Removes values from a full grid until the given number of values remains. Not implemented yet.
+   * Recursively fills the grid using randomized backtracking.
+   * @param grid the grid to solve
+   * @return true if a valid complete solution was found, false otherwise
+   */
+    public boolean backtrack_grid(Grid grid) {
+        fillDiagonalBlocks(grid);
+		return solve(grid, new int[]{0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11});
+	}
+
+	/**
+	 * Generates a new valid puzzle in the given grid with the requested number of initial clues,
+	 * then locks the filled cells.
+	 *
+	 * @param grid the grid to populate
+	 * @param countNumberLasting the number of clues to keep in the generated grid
+	 */
+	public void generate(Grid grid, int countNumberLasting) {
+        if (backtrack_grid(grid)) {
+			setSolvedGrid(new Grid(grid));
+			reduce(grid, countNumberLasting);
+			grid.lockFilledCells();
+		}
+	}
+	
+	/**
+	 * Randomly removes values from a full grid until the specified number of clues remains.
 	 *
 	 * @param grid the grid to reduce
 	 * @param countNumberLasting the number of values to keep
-	 * @throws UnsupportedOperationException always, until the method is implemented
+	 * @throws IllegalArgumentException if {@code countNumberLasting} is negative or exceeds total cells
 	 */
     private void reduce(Grid grid, int countNumberLasting) {
-        int totalCells = grid.getWidth() * grid.getHeight();
+		int total = grid.getWidth() * grid.getHeight();
+		if (countNumberLasting < 0 ||  countNumberLasting > total) {
+			throw new IllegalArgumentException("reduce error : countNumberLasting is out of bounds.");
+		}
 
-        if (countNumberLasting < 0 ||  countNumberLasting > totalCells) {
-            throw new IllegalArgumentException("reduce error : countNumberLasting is out of bounds.");
-        }
-
-        while (totalCells - grid.getAvailableCells().size() > countNumberLasting) {
-            int pos = random.nextInt(totalCells);
-            if (grid.getNumber(pos) != 0) {
-                grid.removeNumber(pos);
-            }
-        }
+		List<Integer> order = new ArrayList<>();
+		for (int i = 0; i < total; i++) order.add(i);
+		Collections.shuffle(order);
+		int remaining = total;
+		for (int pos : order) {
+			if (remaining <= countNumberLasting) break;
+			Grid essai = new Grid(grid);
+			essai.removeNumber(pos);
+			if (new Solver().solve(essai, new int[]{0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11})) {
+				grid.removeNumber(pos);
+				remaining--;
+			}
+		}
     }
 
 }

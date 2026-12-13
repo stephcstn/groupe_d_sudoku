@@ -16,6 +16,7 @@ public class Grid {
     private ArrayList<Integer> availableCells;
     private final int BLOCK_WIDTH;
     private final int BLOCK_HEIGHT;
+    private boolean diagonal;
 
     /**
      * Constructs a new Grid with the specified dimensions and initializes empty cells and available positions.
@@ -35,6 +36,7 @@ public class Grid {
             this.cells[i] = new Cell(max);
             this.availableCells.add(i); // a modifier
         }
+        this.diagonal = false;
     }
 
     /**
@@ -52,6 +54,14 @@ public class Grid {
         for (int i = 0; i < other.cells.length; i++) {
             this.cells[i] = new Cell(other.cells[i]);
         }
+        this.diagonal = other.diagonal;
+    }
+
+    public void copyFrom(Grid other) {
+        for (int i = 0; i < this.cells.length; i++) {
+            this.cells[i] = new Cell(other.cells[i]);
+        }
+        this.availableCells = new ArrayList<>(other.availableCells);
     }
 
     /**
@@ -133,6 +143,24 @@ public class Grid {
     }
 
     /**
+     * Tells whether the diagonal Sudoku constraint is active on this grid.
+     *
+     * @return true if both main diagonals must contain unique digits
+     */
+    public boolean isDiagonal() {
+        return this.diagonal;
+    }
+
+    /**
+     * Enables or disables the diagonal Sudoku constraint.
+     *
+     * @param diagonal true to enforce uniqueness along both main diagonals
+     */
+    public void setDiagonal(boolean diagonal) {
+        this.diagonal = diagonal;
+    }
+
+    /**
      * Checks whether a value can be placed at the given position:
      * it must not already be present in the same row, column, or sub-block.
      *
@@ -145,9 +173,18 @@ public class Grid {
         if (value < 1 || value > Math.max(this.WIDTH, this.HEIGHT)) {
             return false;
         }
-        return checkBlock(pos, value) && checkColumn(pos, value) && checkRow(pos, value);
+        boolean baseValid = checkBlock(pos, value) && checkColumn(pos, value) && checkRow(pos, value);
+        if (this.diagonal) {
+            return baseValid && checkDiagonal(pos, value);
+        }
+        return baseValid;
     }
 
+    /**
+     * Checks whether all currently filled cells in the grid satisfy row, column, and sub-block constraints.
+     *
+     * @return true if no conflicts exist anywhere on the board, false otherwise
+     */
     public boolean checkValidValues() {
         int totalCells = getWidth() * getHeight();
 
@@ -175,6 +212,9 @@ public class Grid {
         this.blockUpdate(pos, value);
         this.lineUpdate(getRowIndex(pos), value);
         this.columnUpdate(getColumnIndex(pos), value);
+        if (this.diagonal) {
+            this.diagonalUpdate(pos, value);
+        }
         return true;
     }
 
@@ -479,6 +519,44 @@ public class Grid {
     }
 
     /**
+     * Checks if the value is not already present along the main diagonal or anti-diagonal
+     * when the cell belongs to either of them (on square grids).
+     *
+     * @param pos the cell 1D position
+     * @param value the candidate value to test
+     * @return true if the value can be placed with respect to diagonal constraints, false otherwise
+     */
+    public boolean checkDiagonal(int pos, int value) {
+        if (this.WIDTH != this.HEIGHT) {
+            return true;
+        }
+        int x = getColumnIndex(pos);
+        int y = getRowIndex(pos);
+
+        // Main diagonal (top-left to bottom-right)
+        if (x == y) {
+            for (int i = 0; i < this.WIDTH; i++) {
+                int index = i * this.WIDTH + i;
+                if (index != pos && this.cells[index] != null && this.cells[index].getValue() == value) {
+                    return false;
+                }
+            }
+        }
+
+        // Anti-diagonal (top-right to bottom-left)
+        if (x + y == this.WIDTH - 1) {
+            for (int i = 0; i < this.WIDTH; i++) {
+                int index = i * this.WIDTH + (this.WIDTH - 1 - i);
+                if (index != pos && this.cells[index] != null && this.cells[index].getValue() == value) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
+    }
+
+    /**
      * Checks if the value is not already present in the sub-block (BLOCK_WIDTH x BLOCK_HEIGHT) of the cell.
      *
      * @param pos the cell 1D position
@@ -548,8 +626,12 @@ public class Grid {
         }
     }
 
+    /**
+     * Returns the list of 1D indices of all currently empty (available) cells.
+     *
+     * @return the list of available cell indices
+     */
     public List<Integer> getAvailableCells() {
         return this.availableCells;
     }
-
 }
