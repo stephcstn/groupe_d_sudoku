@@ -3,19 +3,15 @@ package fr.univpoitiers.app;
 import fr.univpoitiers.App;
 import fr.univpoitiers.app.view.grid.CellView;
 import fr.univpoitiers.app.view.grid.GridView;
-import fr.univpoitiers.app.view.pad.PadView;
 import java.net.URL;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 import javafx.beans.Observable;
 import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
 import javafx.geometry.Bounds;
+import javafx.scene.control.*;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
@@ -61,6 +57,7 @@ public class SudokuAppController {
     @FXML private CheckBox checkSwordFish;
 
     @FXML private SplitMenuButton gridSize;
+    @FXML private TextField fieldValue;
     @FXML private Button runAutoResolution;
     @FXML private CheckBox notesMode;
     @FXML private RadioButton autoNoteMode;
@@ -179,6 +176,22 @@ public class SudokuAppController {
         updateLockDisplay();
     }
 
+    public static OptionalInt parseInteger(TextField field) {
+        String fieldString = field.getText();
+        if (fieldString == null) {
+            return OptionalInt.empty();
+        }
+        fieldString = fieldString.trim();
+        if (fieldString.isEmpty()) {
+            return OptionalInt.empty();
+        }
+        try {
+            return OptionalInt.of(Integer.parseInt(fieldString));
+        } catch (NumberFormatException e) {
+            return OptionalInt.empty();
+        }
+    }
+
     // ------------------------------------------------------------------------------------------
     // Interactions
     // ------------------------------------------------------------------------------------------
@@ -282,6 +295,21 @@ public class SudokuAppController {
         updateLockDisplay();
     }
 
+    /**
+     *
+     */
+    @FXML
+    private void onConfirmValue() {
+        OptionalInt value = parseInteger(fieldValue);
+        boolean isValid = value.isPresent();
+        errorLabel.setText("");
+        if (value.isPresent()) {
+            handleDigit(value.getAsInt());
+        }
+        if (!isValid) errorLabel.setText("Value has to be an integer between 1 and the max size of the grid.");
+        fieldValue.setText("");
+    }
+
     // ------------------------------------------------------------------------------------------
     // Affichage
     // ------------------------------------------------------------------------------------------
@@ -291,7 +319,7 @@ public class SudokuAppController {
      */
     private void updateLockDisplay() {
         boolean locked = coreModel.isGridLocked();
-        lockGridButton.setText(locked ? "LOCK" : "UNLOCK");
+        lockGridButton.setText(locked ? "UNLOCK" : "LOCK");
         Image icon = locked ? lockedIcon : unlockedIcon;
         if (icon != null) {
             lockIcon.setImage(icon);
@@ -369,7 +397,7 @@ public class SudokuAppController {
      */
     private Set<Integer> visibleNotes(int row, int column) {
         Set<Integer> visible = new HashSet<>();
-        for (int digit = 1; digit <= maxDigit; digit++) {
+        for (int digit = 1; digit <= MAX_DIGIT; digit++) {
             if (coreModel.getNote(digit, column, row)) {
                 visible.add(digit);
             }
@@ -479,8 +507,7 @@ public class SudokuAppController {
      */
     @FXML
     private void onGenerateClick() {
-        int emptyCells = (int) (currentWidth * currentHeight * 0.45);
-        coreModel.generateGrid(emptyCells);
+        coreModel.generateGrid(30);
         gridView.clearErrors();
         errorLabel.setText("");
         updateNotesIfAuto();
